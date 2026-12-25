@@ -1,0 +1,32 @@
+{
+  "llm": {
+    "enabled": true,
+    "api_base": "https://api.openai.com/v1",
+    "api_key": "",
+    "model": "gpt-4o-mini",
+    "timeout": 60,
+    "max_posts": 40,
+    "batch_size": 10,
+    "translate_non_zh": true
+  },
+  "notify": {
+    "enabled": false,
+    "feishu_webhook": "",
+    "wecom_webhook": "",
+    "dingtalk_webhook": "",
+    "telegram_bot_token": "",
+    "telegram_chat_id": "",
+    "generic_webhook": ""
+  },
+  "web": {
+    "access_key": "",
+    "require_auth": true
+  },
+  "radar": {
+    "hours": 24,
+    "concurrency": 4,
+    "max_per_author": 2,
+    "min_text_len_no_media": 20,
+    "min_followers_verify": 1000
+  }
+}

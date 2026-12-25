@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>X 选题雷达站</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#070a08; --panel:#101613; --panel2:#0b100d; --edge:#26332a; --edge2:#1a241c;
+  --ink:#d8e6d5; --dim:#8fa892; --faint:#5d7263;
+  --phos:#57ff8a; --phos-dim:#1e7a3d; --amber:#ffb454; --red:#ff5d5d; --cyan:#6ee7ff;
+  --c-official:#ffb454; --c-researchers:#6ee7ff; --c-indie:#b6ff6e; --c-deals:#ff7ad9; --c-tech:#c792ff;
+  --mono:"Share Tech Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:
+  radial-gradient(1200px 600px at 50% -10%,#14201a 0%,transparent 60%),
+  repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.14) 3px 4px),
+  var(--bg);
+  color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+a{color:var(--cyan)}
+::selection{background:var(--phos-dim);color:#eaffef}
+
+/* ---------- 热点滚动带 ---------- */
+.ticker{display:flex;align-items:stretch;background:#050705;border-bottom:2px solid var(--edge);
+  position:sticky;top:0;z-index:50;overflow:hidden}
+.ticker .tag{flex:0 0 auto;display:flex;align-items:center;gap:7px;padding:8px 14px;
+  background:linear-gradient(180deg,#2a1c08,#1a1206);color:var(--amber);
+  font-weight:900;letter-spacing:.18em;font-size:13px;border-right:1px solid var(--edge)}
+.ticker .tag i{width:8px;height:8px;border-radius:50%;background:var(--amber);
+  box-shadow:0 0 8px var(--amber);animation:blink 1.6s steps(2,start) infinite}
+@keyframes blink{50%{opacity:.25}}
+.ticker .win{flex:1;overflow:hidden;display:flex;align-items:center;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);
+          mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.ticker .track{display:flex;gap:0;white-space:nowrap;animation:tick 95s linear infinite;will-change:transform}
+.ticker:hover .track,.ticker:focus-within .track{animation-play-state:paused}
+@keyframes tick{to{transform:translateX(-50%)}}
+.ticker .item{padding:8px 26px 8px 0;color:#cfe3c8;font-size:13.5px}
+.ticker .item b{color:var(--phos);font-family:var(--mono);font-weight:400}
+.ticker .item .v{color:var(--amber);font-family:var(--mono)}
+.ticker .item::after{content:"◆";color:var(--faint);margin-left:26px;font-size:9px;vertical-align:2px}
+
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+
+/* ---------- 工业面板 ---------- */
+.panel{position:relative;background:linear-gradient(180deg,var(--panel),var(--panel2));
+  border:1px solid var(--edge);border-radius:14px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 0 0 1px #000,0 14px 34px rgba(0,0,0,.5);
+  padding:18px}
+.panel::before,.panel::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#9db3a2,#3a4a3e 55%,#141c16);
+  box-shadow:inset 0 0 2px #000,0 1px 1px rgba(0,0,0,.6)}
+.panel::before{top:9px;left:9px}.panel::after{top:9px;right:9px}
+.plate{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.plate .led{width:9px;height:9px;border-radius:50%;background:var(--phos);
+  box-shadow:0 0 9px var(--phos);flex:0 0 auto}
+.plate h2{font-size:15px;font-weight:900;letter-spacing:.22em;color:#eaf5e4}
+.plate .sub{color:var(--faint);font-size:12px;letter-spacing:.06em}
+.plate .rule{flex:1;height:1px;background:linear-gradient(90deg,var(--edge),transparent);min-width:24px}
+
+/* ---------- 主控台 ---------- */
+.console{display:grid;grid-template-columns:minmax(300px,440px) 1fr;gap:16px}
+.scope-box{display:flex;flex-direction:column;align-items:center;gap:10px;justify-content:center}
+.scope{position:relative;width:min(100%,400px);aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(circle at 50% 42%,#0d2417 0%,#08150d 62%,#040a06 100%);
+  border:10px solid #1c2820;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.85),inset 0 0 0 2px #000,0 0 0 1px var(--edge),
+             0 18px 40px rgba(0,0,0,.6),0 0 44px rgba(87,255,138,.07)}
+.scope canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+.scope .glass{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(120% 70% at 30% 12%,rgba(255,255,255,.09),transparent 45%)}
+.scope-cap{font-family:var(--mono);color:var(--dim);font-size:12.5px;letter-spacing:.08em;text-align:center}
+.scope-cap b{color:var(--phos);font-weight:400}
+
+.ctl{display:flex;flex-direction:column;gap:14px}
+.title-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.title-row h1{font-size:clamp(26px,4.2vw,38px);font-weight:900;letter-spacing:.1em;line-height:1.15;
+  color:#f2fbf0;text-shadow:0 0 22px rgba(87,255,138,.25)}
+.title-row h1 .x{color:var(--phos);font-family:var(--mono);font-weight:400}
+.title-row p{color:var(--dim);margin-top:6px;font-size:14px;max-width:56ch}
+.title-row p b{color:var(--amber);font-weight:700}
+
+.llm-btn{padding:8px 14px;border-radius:9px;cursor:pointer;font-family:var(--sans);font-size:13px;font-weight:700;
+  background:linear-gradient(180deg,#1a261f,#0f1712);border:1px solid var(--edge);color:#dff5e4;
+  display:inline-flex;align-items:center;gap:7px;white-space:nowrap;box-shadow:0 3px 0 #050805}
+.llm-btn:hover{border-color:var(--phos);color:#fff}
+.llm-btn .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.llm-btn.on .dot{background:var(--phos);box-shadow:0 0 8px var(--phos)}
+
+.counters{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.counter{background:#050805;border:1px solid var(--edge2);border-radius:10px;padding:10px 8px 8px;
+  box-shadow:inset 0 3px 10px rgba(0,0,0,.8);text-align:center}
+.counter .lab{font-size:11.5px;letter-spacing:.22em;color:var(--faint);margin-bottom:6px}
+.flaps{display:flex;justify-content:center;gap:2px;min-height:40px;align-items:stretch}
+.flap{font-family:var(--mono);font-size:28px;line-height:40px;min-width:22px;padding:0 2px;color:#eaffef;
+  background:linear-gradient(180deg,#1b241d 0 49%,#0a0f0b 50%,#141c16 51% 100%);
+  border:1px solid #000;border-radius:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+  text-shadow:0 0 8px rgba(87,255,138,.55)}
+.flap.unit{color:var(--amber);text-shadow:0 0 8px rgba(255,180,84,.5);font-size:20px}
+.counter.hot .flap{color:#ffe9c9;text-shadow:0 0 8px rgba(255,180,84,.55)}
+
+.scan-row{display:flex;gap:12px;align-items:stretch;flex-wrap:wrap}
+#scanBtn{flex:1 1 220px;min-height:54px;border-radius:12px;cursor:pointer;
+  font-family:var(--sans);font-size:18px;font-weight:900;letter-spacing:.28em;color:#0a140c;
+  background:linear-gradient(180deg,#8dffab,#3ddc6e 55%,#22b34d);
+  border:1px solid #0c2c16;box-shadow:0 5px 0 #0e3d1e,0 12px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.7);
+  transition:transform .06s,box-shadow .06s}
+#scanBtn:hover{filter:brightness(1.06)}
+#scanBtn:active{transform:translateY(4px);box-shadow:0 1px 0 #0e3d1e,0 6px 14px rgba(0,0,0,.5)}
+#scanBtn.scanning{background:linear-gradient(180deg,#ffd28d,#ffb454 55%,#e08a1e);box-shadow:0 5px 0 #5c3a08,0 12px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.7)}
+.scan-note{flex:1 1 220px;color:var(--dim);font-size:12.5px;align-self:center}
+.scan-note b{color:var(--amber)}
+
+.readout{background:#040604;border:1px solid var(--edge2);border-radius:10px;padding:12px 14px;
+  font-family:var(--mono);font-size:12.8px;line-height:1.75;color:#a9d8ae;
+  box-shadow:inset 0 3px 12px rgba(0,0,0,.85);white-space:pre-wrap;word-break:break-word}
+.readout .warn{color:var(--amber)} .readout .bad{color:var(--red)} .readout .ok{color:var(--phos)}
+.progress{height:10px;border-radius:5px;background:#0a0f0b;border:1px solid var(--edge2);overflow:hidden;display:none}
+.progress i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--phos) 0 14px,#2ea85a 14px 18px);
+  transition:width .35s ease;box-shadow:0 0 12px rgba(87,255,138,.6)}
+
+/* ---------- LLM 配置抽屉 ---------- */
+.llm-drawer{display:none;background:#080d0a;border:1px solid var(--phos-dim);border-radius:10px;padding:14px;margin-top:-2px}
+.llm-drawer.open{display:block}
+.llm-drawer h3{font-size:13.5px;color:var(--phos);margin-bottom:8px;letter-spacing:.1em}
+.llm-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.llm-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)}
+.llm-grid input{background:#040604;border:1px solid var(--edge);border-radius:6px;padding:7px 9px;
+  color:#eaffef;font-family:var(--mono);font-size:12.5px}
+.llm-grid input:focus{outline:none;border-color:var(--phos)}
+.llm-actions{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.llm-actions button{padding:6px 14px;border-radius:7px;cursor:pointer;font-size:12.5px;font-weight:700;
+  border:1px solid var(--edge);background:#142019;color:#eaffef}
+.llm-actions button.primary{background:var(--phos-dim);border-color:var(--phos);color:#fff}
+.llm-actions .hint{font-size:12px;color:var(--faint)}
+
+/* ---------- 账号墙 ---------- */
+.wall{margin-top:16px}
+.wall .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px 22px}
+.group h3{font-size:13px;letter-spacing:.18em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.group h3 .dot{width:8px;height:8px;border-radius:2px}
+.group h3 .n{font-family:var(--mono);color:var(--faint);letter-spacing:0}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-family:var(--mono);font-size:12px;padding:4px 8px;border-radius:6px;cursor:default;
+  background:#0a0f0b;border:1px solid var(--edge2);color:var(--dim);
+  transition:all .3s;min-height:26px;display:inline-flex;align-items:center;gap:5px}
+.chip .f{color:var(--faint);font-size:10.5px}
+.chip.pending{color:#cfe3c8;border-color:var(--amber);box-shadow:0 0 8px rgba(255,180,84,.35)}
+.chip.ok{color:#0a140c;background:var(--phos);border-color:var(--phos);box-shadow:0 0 10px rgba(87,255,138,.5)}
+.chip.ok .f{color:#14532a}
+.chip.media{color:#0a140c;background:var(--cyan);border-color:var(--cyan)}
+.chip.fail{color:#fff;background:#7a1f1f;border-color:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--faint);font-size:12px;margin-top:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid var(--edge2)}
+
+/* ---------- 五分区导航 ---------- */
+.secnav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 4px}
+.secnav a{flex:1 1 150px;text-align:center;padding:12px 8px;border-radius:10px;text-decoration:none;
+  background:linear-gradient(180deg,#16201a,#0d130f);border:1px solid var(--edge);color:var(--ink);
+  font-weight:700;letter-spacing:.12em;box-shadow:0 3px 0 #050805,inset 0 1px 0 rgba(255,255,255,.06);min-height:48px}
+.secnav a small{display:block;font-weight:400;color:var(--faint);letter-spacing:.04em;font-size:11.5px;margin-top:2px}
+.secnav a:active{transform:translateY(2px);box-shadow:0 1px 0 #050805}
+
+/* ---------- 简报分区 ---------- */
+section.brief{margin-top:16px;scroll-margin-top:64px}
+section.brief .plate h2{font-size:19px}
+section.brief .plate .no{font-family:var(--mono);color:var(--amber);font-size:15px;
+  border:1px solid var(--edge);border-radius:6px;padding:2px 8px;background:#050805}
+.posts{display:flex;flex-direction:column}
+.post{display:grid;grid-template-columns:44px 1fr auto;gap:12px;padding:14px 4px;
+  border-top:1px dashed var(--edge2);align-items:start}
+.post:first-child{border-top:none}
+.rank{font-family:var(--mono);font-size:20px;text-align:center;color:var(--faint);
+  background:#050805;border:1px solid var(--edge2);border-radius:8px;padding:6px 0;line-height:1.2}
+.post.top1 .rank{color:#0a140c;background:var(--amber);border-color:var(--amber);box-shadow:0 0 14px rgba(255,180,84,.45)}
+.post .meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;font-size:13px}
+.post .handle{font-family:var(--mono);color:#eaffef;font-size:14.5px}
+.post .name{color:var(--dim)}
+.post .cat{font-size:11px;letter-spacing:.1em;padding:1px 7px;border-radius:20px;border:1px solid}
+.post .zh-badge{font-size:11px;padding:1px 6px;border-radius:5px;background:#102b19;border:1px solid var(--phos-dim);color:var(--phos)}
+.post .via{color:var(--amber);font-size:12px}
+.post .time{color:var(--faint);font-size:12px;font-family:var(--mono)}
+.post .summary{margin-top:6px;padding:5px 10px;border-radius:6px;background:#0b1710;border-left:3px solid var(--amber);
+  color:#ffe9c9;font-size:13.5px;font-weight:500}
+.post .text{margin-top:6px;color:#e6f0e0;word-break:break-word;white-space:pre-wrap;
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.post .text.open{-webkit-line-clamp:unset}
+.post .orig-box{display:none;margin-top:6px;padding:8px 10px;border-radius:6px;background:#050806;
+  border:1px solid var(--edge2);color:var(--dim);font-size:13px;white-space:pre-wrap;word-break:break-word}
+.post .orig-box.open{display:block}
+.post .btn-row{display:flex;gap:14px;align-items:center}
+.post .more,.post .orig-btn{background:none;border:none;color:var(--cyan);cursor:pointer;font-size:12.5px;padding:5px 0}
+.post .orig-btn{color:var(--faint)}
+.post .orig-btn:hover{color:var(--dim)}
+.metrics{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-family:var(--mono);font-size:13px;color:var(--dim)}
+.metrics b{color:#eaffef;font-weight:400}
+.metrics .ratio b{color:var(--phos)}
+.metrics .dl b{color:var(--amber)}
+.origin{align-self:center;display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 14px;
+  border-radius:9px;text-decoration:none;font-weight:700;font-size:13.5px;letter-spacing:.08em;color:#dff3ff;
+  background:linear-gradient(180deg,#17303c,#0d1f28);border:1px solid #27536b;
+  box-shadow:0 3px 0 #05090c,inset 0 1px 0 rgba(255,255,255,.1);white-space:nowrap}
+.origin:active{transform:translateY(2px);box-shadow:0 1px 0 #05090c}
+.insight{margin-top:9px;background:#0a120c;border:1px solid var(--edge2);border-left:3px solid var(--phos-dim);
+  border-radius:0 8px 8px 0;padding:9px 12px;font-size:13.5px;color:#cfe3c8}
+.insight b{color:var(--phos)}
+.insight .remake{margin-top:5px}
+.insight .remake b{color:var(--amber)}
+.empty{color:var(--dim);padding:16px 4px;font-size:14px}
+
+/* ---------- 情报与页脚 ---------- */
+.intel{margin-top:16px}
+.intel .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px 26px}
+.intel h3{font-size:13.5px;letter-spacing:.16em;color:var(--amber);margin-bottom:8px}
+.intel li{margin:0 0 7px 18px;color:#c4d6bf;font-size:13.5px}
+.intel code{font-family:var(--mono);color:var(--cyan);font-size:12.5px;word-break:break-all}
+.intel .bad{color:var(--red)} .intel .ok{color:var(--phos)}
+footer{color:var(--faint);font-size:12.5px;text-align:center;padding:22px 10px 6px;line-height:1.8}
+
+@media (max-width:860px){
+  .console{grid-template-columns:1fr}
+  .scope{width:min(100%,360px)}
+  .counters{grid-template-columns:repeat(2,1fr)}
+  .post{grid-template-columns:36px 1fr}
+  .origin{grid-column:2;justify-self:start}
+  .rank{font-size:16px}
+  .wall .groups{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  .ticker .track{animation:none;flex-wrap:wrap;white-space:normal}
+  .ticker .win{-webkit-mask-image:none;mask-image:none}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<div class="ticker" aria-label="热点滚动带">
+  <div class="tag"><i></i>热点滚动</div>
+  <div class="win"><div class="track" id="tickerTrack"></div></div>
+</div>
+
+<div class="wrap">
+
+  <!-- ===== 主控台 ===== -->
+  <div class="console">
+    <div class="panel scope-box">
+      <div class="scope"><canvas id="scope"></canvas><div class="glass"></div></div>
+      <div class="scope-cap" id="scopeCap">扫描盘待机 · 慢速巡转中</div>
+    </div>
+
+    <div class="panel ctl">
+      <div class="title-row">
+        <div>
+          <h1><span class="x">X</span> 选题雷达站</h1>
+          <p>盯住 <b>100 个逐个验证</b>的账号（官方 20 · 研究员/创始人 20 · 独立开发者 20 · 羊毛 15 · 技术 25），抓过去 24 小时帖子，过滤回复 / 广告 / 重复 / 短口水帖，支持 <b>LLM 自动英译中与爆款转写</b>。</p>
+        </div>
+        <button class="llm-btn" id="llmToggleBtn" type="button"><span class="dot"></span>LLM 翻译配置</button>
+      </div>
+
+      <!-- 浏览器端可选 LLM 配置 -->
+      <div class="llm-drawer" id="llmDrawer">
+        <h3>浏览器实时扫描 · LLM 翻译与转写配置（OpenAI 兼容接口，仅存本地浏览器）</h3>
+        <div class="llm-grid">
+          <label>API 地址 (Base URL)
+            <input id="llmBase" type="text" placeholder="https://api.openai.com/v1">
+          </label>
+          <label>模型名称 (Model)
+            <input id="llmModel" type="text" placeholder="gpt-4o-mini / deepseek-chat">
+          </label>
+          <label>API Key（留空则仅展示原文与内置规则）
+            <input id="llmKey" type="password" placeholder="sk-...">
+          </label>
+        </div>
+        <div class="llm-actions">
+          <button class="primary" id="llmSaveBtn" type="button">保存配置</button>
+          <button id="llmClearBtn" type="button">清除密钥</button>
+          <span class="hint" id="llmHint">后端 <code>radar.py run</code> 已自动将译文写入快照；此处用于点击「开始扫描」后的实时翻译。</span>
+        </div>
+      </div>
+
+      <div class="counters">
+        <div class="counter"><div class="lab">监测账号</div><div class="flaps" id="cAccounts"></div></div>
+        <div class="counter"><div class="lab">扫描成功</div><div class="flaps" id="cOk"></div></div>
+        <div class="counter"><div class="lab">入选帖子</div><div class="flaps" id="cPosts"></div></div>
+        <div class="counter hot"><div class="lab">最高浏览</div><div class="flaps" id="cViews"></div></div>
+      </div>
+
+      <div class="scan-row">
+        <button id="scanBtn" type="button">开始扫描</button>
+        <div class="scan-note">浏览器直连 FxTwitter API，低并发 4 逐个抓取 100 个账号；失败隔几秒重试一轮，仍失败转 media 兜底。<b>关键词搜索接口实测 503 不可用，不承诺全网搜帖</b>。</div>
+      </div>
+      <div class="progress" id="progress"><i></i></div>
+      <div class="readout" id="readout" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- ===== 账号墙 ===== -->
+  <div class="panel wall">
+    <div class="plate"><span class="led"></span><h2>账号池</h2><span class="sub" id="poolSub"></span><span class="rule"></span></div>
+    <div class="groups" id="wallGroups"></div>
+    <div class="legend">
+      <span><i style="background:#0a0f0b"></i>待扫描</span>
+      <span><i style="background:transparent;border-color:var(--amber)"></i>扫描中</span>
+      <span><i style="background:var(--phos)"></i>时间线成功</span>
+      <span><i style="background:var(--cyan)"></i>media 兜底成功</span>
+      <span><i style="background:#7a1f1f;border-color:var(--red)"></i>失败</span>
+      <span>芯片小字为验证时粉丝数</span>
+    </div>
+  </div>
+
+  <!-- ===== 五分区导航 ===== -->
+  <nav class="secnav" aria-label="简报五部分">
+    <a href="#sec-hot">一 · 热点<small>综合排序 · 单号限2条</small></a>
+    <a href="#sec-small">二 · 小账号爆款<small>为什么爆 + 改版选题</small></a>
+    <a href="#sec-money">三 · 赚钱信息差<small>收入 / 定价 / 变现信号</small></a>
+    <a href="#sec-deals">四 · 羊毛清单<small>截止时间如实标注</small></a>
+    <a href="#sec-tech">五 · 技术开源<small>GitHub / 模型 / 框架</small></a>
+  </nav>
+
+  <div id="sections"></div>
+
+  <!-- ===== 接口情报 ===== -->
+  <div class="panel intel">
+    <div class="plate"><span class="led" style="background:var(--amber);box-shadow:0 0 9px var(--amber)"></span><h2>接口情报与运行说明</h2><span class="rule"></span></div>
+    <div class="cols">
+      <div>
+        <h3>FxTwitter 接口实测结论</h3>
+        <ul>
+          <li><span class="ok">可用</span> <code>GET /2/profile/{handle}/statuses</code> 时间线（含浏览/收藏/点赞）</li>
+          <li><span class="ok">可用</span> <code>GET /2/profile/{handle}/media</code> 带媒体帖，作兜底通道（纯文字帖会漏）</li>
+          <li><span class="ok">可用</span> <code>GET /2/profile/{handle}</code> 主页与粉丝数，用于验证账号池与过滤死号</li>
+          <li><span class="ok">可用</span> RSS <code>fxtwitter.com/{handle}/feed.xml</code>（无浏览/收藏指标）</li>
+          <li><span class="bad">不可用</span> <code>GET /2/search</code> 实测 503，因此不承诺全网搜帖</li>
+        </ul>
+      </div>
+      <div>
+        <h3>抓取、过滤与中文转写</h3>
+        <ul>
+          <li>低并发 4 + 跨类别抽样熔断 → 隔秒重试 → RSS → media 兜底；成功/失败如实汇报，绝不补旧数据</li>
+          <li>过滤回复、广告、重复、无媒体极短口水帖；热点与垂直区单账号最多入选 2 条，垂直区跨区去重</li>
+          <li>综合分均衡浏览、收藏、浏览/粉丝比对数；小账号爆款门槛：粉丝 &lt;10万、比值 ≥3、浏览 ≥1万</li>
+          <li>启用 LLM 后，自动将英文帖翻译为中文、生成一句话摘要、精准分类并撰写定制化「为什么爆」与「改版选题」</li>
+        </ul>
+      </div>
+      <div>
+        <h3>定时简报与静默巡检</h3>
+        <ul>
+          <li>早报任务：每天 08:00 自动运行 <code>python radar.py run 24</code>，同步更新本页快照并推送到飞书/企微/钉钉/Telegram</li>
+          <li>巡检任务：每小时运行 <code>python radar.py patrol</code>，盯住 40 个官方与研究员账号，有重大新发布才推送，无则静默</li>
+          <li>本地预览：运行 <code>python radar.py serve</code> 访问 <code>http://127.0.0.1:8765/space/index.html</code> 实时读取最新快照</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <footer>数据来源：FxTwitter（FixTweet）公开 API · 账号池与快照为真实抓取，所有原帖链接与数据均可核验<br>扫描失败时保留上一份快照并明确标注，不补旧数据、不编数字</footer>
+</div>
+
+<script>
+"use strict";
+/* ============ 真实快照（radar.py run 自动同步更新） ============ */
+var SNAP = {"generated_at": "2026-12-25T08:06:12.834254+08:00", "hours": 24, "stats": {"total": 100, "statuses_ok": 0, "retry_ok": 1, "rss_ok": 0, "media_ok": 99, "failed": [], "notes": ["fetch_statuses 通道前 24 个全失败, 熔断跳过剩余 76 个转下一通道", "fetch_statuses 通道前 24 个全失败, 熔断跳过剩余 76 个转下一通道", "fetch_rss 通道前 24 个全失败, 熔断跳过剩余 76 个转下一通道", "fetch_media 通道前 24 个全失败, 熔断跳过剩余 76 个转下一通道", "fetch_media 通道前 24 个全失败, 熔断跳过剩余 76 个转下一通道"]}, "dropped": {"reply": 16, "ad": 2, "dup": 0, "short": 0}, "post_count": 103, "accounts": [{"handle": "NFTCPS", "name": "鸟哥 | 蓝鸟会🕊️", "followers": 147926, "id": "1207019158791229440", "category": "deals", "verified": true}, {"handle": "slickdeals", "name": "Slickdeals.net", "followers": 216660, "id": "7542702", "category": "deals", "verified": true}, {"handle": "Wario64", "name": "Wario64", "followers": 1687940, "id": "28955739", "category": "deals", "verified": true}, {"handle": "ClarkDeals", "name": "Clark Deals", "followers": 8201, "id": "4506705035", "category": "deals", "verified": true}, {"handle": "cheapassgamer", "name": "Cheap Ass Gamer", "followers": 6534, "id": "92174014", "category": "deals", "verified": true}, {"handle": "DealCatcher", "name": "DealCatcher.com", "followers": 4308, "id": "84619628", "category": "deals", "verified": true}, {"handle": "Hip2Save", "name": "Hip2Save", "followers": 30766, "id": "20445389", "category": "deals", "verified": true}, {"handle": "FreeStuffFinder", "name": "Free Stuff Finder", "followers": 22212, "id": "10041612", "category": "deals", "verified": true}, {"handle": "mydealz", "name": "mydealz", "followers": 25243, "id": "8147042", "category": "deals", "verified": true}, {"handle": "hotukdeals", "name": "hotukdeals", "followers": 113195, "id": "20056434", "category": "deals", "verified": true}, {"handle": "ozbargain", "name": "OzBargain", "followers": 10182, "id": "6791062", "category": "deals", "verified": true}, {"handle": "RedFlagDeals", "name": "RedFlagDeals.com", "followers": 71686, "id": "1297751", "category": "deals", "verified": true}, {"handle": "dealmoon", "name": "Moon Commerce Group", "followers": 2502, "id": "37260158", "category": "deals", "verified": true}, {"handle": "dealspotr", "name": "Dealspotr", "followers": 9217, "id": "50538109", "category": "deals", "verified": true}, {"handle": "levelsio", "name": "@levelsio", "followers": 1009752, "id": "1577241403", "category": "indie", "verified": true}, {"handle": "arvidkahl", "name": "Arvid Kahl", "followers": 219412, "id": "343990983", "category": "indie", "verified": true}, {"handle": "dvassallo", "name": "Daniel Vassallo", "followers": 207080, "id": "24179991", "category": "indie", "verified": true}, {"handle": "yongfook", "name": "Jon Yongfook", "followers": 181427, "id": "7895442", "category": "indie", "verified": true}, {"handle": "IndieHackers", "name": "Indie Hackers", "followers": 152053, "id": "756326958946922496", "category": "indie", "verified": true}, {"handle": "chddaniel", "name": "Daniel Ch", "followers": 29934, "id": "3559894949", "category": "indie", "verified": true}, {"handle": "helloitsolly", "name": "Olly", "followers": 25990, "id": "15298125", "category": "indie", "verified": true}, {"handle": "tibo_maker", "name": "Tibo", "followers": 222715, "id": "470129898", "category": "indie", "verified": true}, {"handle": "alexwestco", "name": "Alex West 🚀", "followers": 45450, "id": "2780546982", "category": "indie", "verified": true}, {"handle": "Shpigford", "name": "Josh Pigford", "followers": 78935, "id": "626803", "category": "indie", "verified": true}, {"handle": "csallen", "name": "Courtland Allen", "followers": 71089, "id": "15211790", "category": "indie", "verified": true}, {"handle": "JustinSaaS", "name": "No Longer Active", "followers": 551, "id": "1532143228052508674", "category": "indie", "verified": true}, {"handle": "robwalling", "name": "Rob Walling", "followers": 42938, "id": "86174269", "category": "indie", "verified": true}, {"handle": "mijustin", "name": "Justin Jackson", "followers": 38607, "id": "17046072", "category": "indie", "verified": true}, {"handle": "anthonyshort", "name": "anthonyshort", "followers": 1708, "id": "13767622", "category": "indie", "verified": true}, {"handle": "ajlkn", "name": "aj", "followers": 64686, "id": "55303867", "category": "indie", "verified": true}, {"handle": "tomjacquesson", "name": "Tom", "followers": 16327, "id": "1355489467503669248", "category": "indie", "verified": true}, {"handle": "dickiebush", "name": "Dickie Bush", "followers": 449743, "id": "1286341463597604864", "category": "indie", "verified": true}, {"handle": "Nicolascole77", "name": "Nicolas Cole 🚢👻", "followers": 230284, "id": "617073276", "category": "indie", "verified": true}, {"handle": "harrydry", "name": "Harry Dry", "followers": 49913, "id": "309705015", "category": "indie", "verified": true}, {"handle": "OpenAI", "name": "OpenAI", "followers": 5756052, "id": "4398626122", "category": "official", "verified": true}, {"handle": "AnthropicAI", "name": "Anthropic", "followers": 2161142, "id": "1353836358901501952", "category": "official", "verified": true}, {"handle": "GoogleDeepMind", "name": "Google DeepMind", "followers": 1689040, "id": "4783690002", "category": "official", "verified": true}, {"handle": "metaai", "name": "AI at Meta", "followers": 10964, "id": "1703898138854170624", "category": "official", "verified": true}, {"handle": "Microsoft", "name": "Microsoft", "followers": 13058602, "id": "74286565", "category": "official", "verified": true}, {"handle": "Google", "name": "Google", "followers": 31862234, "id": "20536157", "category": "official", "verified": true}, {"handle": "nvidia", "name": "NVIDIA", "followers": 2815584, "id": "61559439", "category": "official", "verified": true}, {"handle": "Apple", "name": "Apple", "followers": 10011477, "id": "380749300", "category": "official", "verified": true}, {"handle": "Replit", "name": "Replit ⠕", "followers": 241627, "id": "366289783", "category": "official", "verified": true}, {"handle": "MistralAI", "name": "Mistral", "followers": 255849, "id": "1667249535519805451", "category": "official", "verified": true}, {"handle": "deepseek_ai", "name": "DeepSeek", "followers": 1263407, "id": "1714580962569588736", "category": "official", "verified": true}, {"handle": "Alibaba_Qwen", "name": "Qwen", "followers": 339710, "id": "1753339277386342400", "category": "official", "verified": true}, {"handle": "huggingface", "name": "Hugging Face", "followers": 886367, "id": "778764142412984320", "category": "official", "verified": true}, {"handle": "github", "name": "GitHub", "followers": 2766835, "id": "13334762", "category": "official", "verified": true}, {"handle": "vercel", "name": "Vercel", "followers": 484549, "id": "4686835494", "category": "official", "verified": true}, {"handle": "Cloudflare", "name": "Cloudflare", "followers": 361435, "id": "32499999", "category": "official", "verified": true}, {"handle": "stripe", "name": "Stripe", "followers": 299111, "id": "102812444", "category": "official", "verified": true}, {"handle": "NotionHQ", "name": "Notion", "followers": 540308, "id": "708915428454576128", "category": "official", "verified": true}, {"handle": "figma", "name": "Figma", "followers": 583045, "id": "3181020308", "category": "official", "verified": true}, {"handle": "perplexity_ai", "name": "Perplexity", "followers": 520687, "id": "1599587232175849472", "category": "official", "verified": true}, {"handle": "sama", "name": "Sam Altman", "followers": 6570444, "id": "1605", "category": "researchers", "verified": true}, {"handle": "karpathy", "name": "Andrej Karpathy", "followers": 4562439, "id": "33836629", "category": "researchers", "verified": true}, {"handle": "ylecun", "name": "Yann LeCun", "followers": 1442743, "id": "48008938", "category": "researchers", "verified": true}, {"handle": "AndrewYNg", "name": "Andrew Ng", "followers": 2039328, "id": "216939636", "category": "researchers", "verified": true}, {"handle": "demishassabis", "name": "Demis Hassabis", "followers": 1989399, "id": "1482581556", "category": "researchers", "verified": true}, {"handle": "elonmusk", "name": "Elon Musk", "followers": 239292377, "id": "44196397", "category": "researchers", "verified": true}, {"handle": "satyanadella", "name": "Satya Nadella", "followers": 9562320, "id": "20571756", "category": "researchers", "verified": true}, {"handle": "sundarpichai", "name": "Sundar Pichai", "followers": 11904755, "id": "14130366", "category": "researchers", "verified": true}, {"handle": "gdb", "name": "Greg Brockman", "followers": 1128624, "id": "162124540", "category": "researchers", "verified": true}, {"handle": "ilyasut", "name": "Ilya Sutskever", "followers": 948663, "id": "1720046887", "category": "researchers", "verified": true}, {"handle": "hardmaru", "name": "hardmaru", "followers": 460141, "id": "2895499182", "category": "researchers", "verified": true}, {"handle": "fchollet", "name": "François Chollet", "followers": 776813, "id": "68746721", "category": "researchers", "verified": true}, {"handle": "emollick", "name": "Ethan Mollick", "followers": 454788, "id": "39125788", "category": "researchers", "verified": true}, {"handle": "swyx", "name": "swyx", "followers": 229113, "id": "33521530", "category": "researchers", "verified": true}, {"handle": "simonw", "name": "Simon Willison", "followers": 281043, "id": "12497", "category": "researchers", "verified": true}, {"handle": "naval", "name": "Naval", "followers": 4246904, "id": "745273", "category": "researchers", "verified": true}, {"handle": "paulg", "name": "Paul Graham", "followers": 5405974, "id": "183749519", "category": "researchers", "verified": true}, {"handle": "garrytan", "name": "Garry Tan", "followers": 1159817, "id": "11768582", "category": "researchers", "verified": true}, {"handle": "dhh", "name": "DHH", "followers": 994438, "id": "14561327", "category": "researchers", "verified": true}, {"handle": "patio11", "name": "Patrick McKenzie", "followers": 205214, "id": "20844341", "category": "researchers", "verified": true}, {"handle": "ProductHunt", "name": "Product Hunt 😸", "followers": 567887, "id": "2208027565", "category": "tech", "verified": true}, {"handle": "TechCrunch", "name": "TechCrunch", "followers": 11095605, "id": "816653", "category": "tech", "verified": true}, {"handle": "verge", "name": "The Verge", "followers": 4775536, "id": "275686563", "category": "tech", "verified": true}, {"handle": "WIRED", "name": "WIRED", "followers": 10463205, "id": "1344951", "category": "tech", "verified": true}, {"handle": "MIT_CSAIL", "name": "MIT CSAIL", "followers": 355630, "id": "82364810", "category": "tech", "verified": true}, {"handle": "StanfordHAI", "name": "Stanford HAI", "followers": 111515, "id": "1067218780806307841", "category": "tech", "verified": true}, {"handle": "paperswithcode", "name": "Papers with Code", "followers": 112231, "id": "1076526138736951298", "category": "tech", "verified": true}, {"handle": "llama_index", "name": "LlamaIndex 🦙", "followers": 126808, "id": "1604278358296055808", "category": "tech", "verified": true}, {"handle": "ollama", "name": "ollama", "followers": 199481, "id": "1688410127378829312", "category": "tech", "verified": true}, {"handle": "Docker", "name": "Docker", "followers": 567795, "id": "1138959692", "category": "tech", "verified": true}, {"handle": "kubernetesio", "name": "Kubernetes", "followers": 330481, "id": "2813398537", "category": "tech", "verified": true}, {"handle": "reactjs", "name": "React", "followers": 851019, "id": "1566463268", "category": "tech", "verified": true}, {"handle": "typescript", "name": "TypeScript", "followers": 427874, "id": "809233214", "category": "tech", "verified": true}, {"handle": "golang", "name": "Go", "followers": 216492, "id": "113419064", "category": "tech", "verified": true}, {"handle": "ThePSF", "name": "Python Software Foundation", "followers": 693259, "id": "63873759", "category": "tech", "verified": true}, {"handle": "supabase", "name": "Supabase", "followers": 221456, "id": "1219566488325017602", "category": "tech", "verified": true}, {"handle": "PlanetScale", "name": "PlanetScale", "followers": 45876, "id": "960226588901060608", "category": "tech", "verified": true}, {"handle": "tailwindcss", "name": "Tailwind CSS", "followers": 284730, "id": "895273477711769600", "category": "tech", "verified": true}, {"handle": "nodejs", "name": "Node.js", "followers": 924159, "id": "91985735", "category": "tech", "verified": true}, {"handle": "vuejs", "name": "Vue", "followers": 324059, "id": "2292889800", "category": "tech", "verified": true}, {"handle": "sveltejs", "name": "Svelte", "followers": 93872, "id": "801833412487184384", "category": "tech", "verified": true}, {"handle": "deno_land", "name": "Deno", "followers": 101014, "id": "1108769816230293504", "category": "tech", "verified": true}, {"handle": "bunjavascript", "name": "Bun", "followers": 84511, "id": "1545025796003139590", "category": "tech", "verified": true}, {"handle": "hackernoon", "name": "HackerNoon | Learn Any Technology", "followers": 94723, "id": "716348353915686912", "category": "tech", "verified": true}, {"handle": "ThePracticalDev", "name": "DEV Community", "followers": 316199, "id": "2735246778", "category": "tech", "verified": true}, {"handle": "RetailMeNot", "name": "RetailMeNot.com", "followers": 166289, "id": "14655879", "category": "deals", "verified": true}], "posts": [{"id": "2136113685974421903", "url": "https://x.com/MistralAI/status/2136113685974421903", "handle": "MistralAI", "name": "Mistral", "category": "official", "followers": 257564, "text": "Spare a thought for the coding agents who won't get the holidays off. \n\nOne week after Mistral 5, we are releasing a better harness for Vibe. \nNano: 31 → 42\nFlash: 43 → 47 \n\nScores on the Artificial Analysis Coding Agent Index.", "created_timestamp": 1798124164, "views": 238176, "bookmarks": 536, "likes": 4540, "reposts": 353, "replies": 291, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.925, "score": 79.02}, {"id": "2136195685477486879", "url": "https://x.com/gdb/status/2136195685477486879", "handle": "gdb", "name": "Greg Brockman", "category": "researchers", "followers": 1130127, "text": "behind the scenes on a GPT-Ada simulation:", "created_timestamp": 1798143714, "views": 210888, "bookmarks": 920, "likes": 3807, "reposts": 170, "replies": 177, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.187, "score": 77.85}, {"id": "2136251151515300060", "url": "https://x.com/elonmusk/status/2136251151515300060", "handle": "elonmusk", "name": "Elon Musk", "category": "researchers", "followers": 239300710, "text": "Defeated 1st boss in PoE2 by punching him in the butt 🤣", "created_timestamp": 1798156938, "views": 259850, "bookmarks": 36, "likes": 715, "reposts": 72, "replies": 235, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.001, "score": 66.7}, {"id": "2135975845890339190", "url": "https://x.com/levelsio/status/2135975845890339190", "handle": "levelsio", "name": "@levelsio", "category": "indie", "followers": 1010985, "text": "Relatedly we're quite lucky in a way to be able to experience something as big as the Industrial Revolution in our lifetimes\n\nJust as an anthropological observer being born in a time in history where this happens \n\nThe insane mental shift those people went through we too are going through now, and it feels existentially weird, confusing, while also very exciting", "created_timestamp": 1798091300, "views": 68948, "bookmarks": 153, "likes": 777, "reposts": 40, "replies": 85, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.068, "score": 66.23}, {"id": "2136146964597145849", "url": "https://x.com/Wario64/status/2136146964597145849", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Nintendo Switch 2 Pro Controller (The Legend of Zelda 40th Anniversary Edition) JPN import is $109.99 at Play-Asia https://buff.ly/5gKqGuf #ad", "created_timestamp": 1798132098, "views": 185739, "bookmarks": 39, "likes": 249, "reposts": 17, "replies": 35, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.11, "score": 66.05}, {"id": "2136161304981176604", "url": "https://x.com/github/status/2136161304981176604", "handle": "github", "name": "GitHub", "category": "official", "followers": 2768082, "text": "No better time to sit by the (ASCII) fire 🪵", "created_timestamp": 1798135517, "views": 48785, "bookmarks": 225, "likes": 1484, "reposts": 127, "replies": 55, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.018, "score": 65.81}, {"id": "2136149238442832359", "url": "https://x.com/Wario64/status/2136149238442832359", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Reviews show that it comes with the stand", "created_timestamp": 1798132640, "views": 138528, "bookmarks": 50, "likes": 450, "reposts": 13, "replies": 13, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.082, "score": 65.49}, {"id": "2136121185805189433", "url": "https://x.com/dhh/status/2136121185805189433", "handle": "dhh", "name": "DHH", "category": "researchers", "followers": 995640, "text": "I bet Omarchy can run great on this. Going to give it a try.", "created_timestamp": 1798125952, "views": 70343, "bookmarks": 71, "likes": 908, "reposts": 12, "replies": 92, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.071, "score": 63.69}, {"id": "2136174996485746843", "url": "https://x.com/Wario64/status/2136174996485746843", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Legend of Zelda Triforce Hanayama Metal Brain Teaser (Triforce) is $12.89 on Amazon https://amzn.to/3XHl19r\nWalmart https://buff.ly/VSKBsau #ad", "created_timestamp": 1798138782, "views": 90379, "bookmarks": 51, "likes": 276, "reposts": 12, "replies": 5, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.054, "score": 63.56}, {"id": "2136147447671927171", "url": "https://x.com/Wario64/status/2136147447671927171", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Nintendo Switch 2 Joy-Con Controllers (Light Purple/Light Green) JPN import is $59.99 at Play-Asia https://buff.ly/Gghfjl3 #ad", "created_timestamp": 1798132213, "views": 93438, "bookmarks": 48, "likes": 219, "reposts": 10, "replies": 6, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.055, "score": 63.51}, {"id": "2136151116970971512", "url": "https://x.com/emollick/status/2136151116970971512", "handle": "emollick", "name": "Ethan Mollick", "category": "researchers", "followers": 456334, "text": "“Hey Astra 6.3, generate a beautiful, novel map of the United States using real data to show something insightful”\n\n“I analyzed 228,682,920 road segments. Turns out you can tell where Virginia paid Revolutionary War veterans in land just from the direction of Ohio’s roads.”", "created_timestamp": 1798133088, "views": 34336, "bookmarks": 148, "likes": 502, "reposts": 34, "replies": 106, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.075, "score": 63.12}, {"id": "2136144985380864079", "url": "https://x.com/GoogleDeepMind/status/2136144985380864079", "handle": "GoogleDeepMind", "name": "Google DeepMind", "category": "official", "followers": 1691226, "text": "Gemini Helium choreographed a live holiday dance with four tiny bots.\n\nUsing the new Human-Robot Interaction plugin in Google @Antigravity, you can turn audio tracks into beat-synced moves.", "created_timestamp": 1798131626, "views": 59045, "bookmarks": 76, "likes": 684, "reposts": 49, "replies": 146, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.035, "score": 62.98}, {"id": "2136162319386243526", "url": "https://x.com/Wario64/status/2136162319386243526", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Resonance of Fate ENHANCED REMASTER is $26.24 on US PS+ https://buff.ly/oYi0wof \nSteam $20.99 + $7.99 DLC https://buff.ly/8KDHCtC", "created_timestamp": 1798135759, "views": 83138, "bookmarks": 43, "likes": 184, "reposts": 18, "replies": 3, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.049, "score": 62.59}, {"id": "2136154314930291118", "url": "https://x.com/Wario64/status/2136154314930291118", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "SpongeBob SquarePants: The Cosmic Shake (Steam) is $5.99 on WinGameStore https://buff.ly/Dq2YdAX #ad \n$23.99 US PSN https://buff.ly/Kz8X1OD", "created_timestamp": 1798133851, "views": 84660, "bookmarks": 38, "likes": 171, "reposts": 8, "replies": 2, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.05, "score": 62.26}, {"id": "2136181752791990665", "url": "https://x.com/Wario64/status/2136181752791990665", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "World's End Club is $7.49 on US PSN https://buff.ly/TgajcUi \n$5.99 Steam https://buff.ly/QaUfo10", "created_timestamp": 1798140392, "views": 73146, "bookmarks": 43, "likes": 143, "reposts": 9, "replies": 1, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.043, "score": 62.01}, {"id": "2136176584839028759", "url": "https://x.com/Wario64/status/2136176584839028759", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Touhou Koumakyou: New Classic - The Embodiment of Scarlet Devil (Switch/Switch 2) English/JPN import orders available on VGP ($27/$34 US Dollars) https://buff.ly/3Mmbzah #ad", "created_timestamp": 1798139160, "views": 77390, "bookmarks": 36, "likes": 93, "reposts": 6, "replies": 2, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.046, "score": 61.67}, {"id": "2136128305841713461", "url": "https://x.com/dhh/status/2136128305841713461", "handle": "dhh", "name": "DHH", "category": "researchers", "followers": 995640, "text": "We're making Omarchy booting way faster in 4.7. And it comes with this sweet vintage demo scroll effect too!", "created_timestamp": 1798127650, "views": 47093, "bookmarks": 58, "likes": 1251, "reposts": 33, "replies": 74, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.047, "score": 61.14}, {"id": "2136208634954789360", "url": "https://x.com/garrytan/status/2136208634954789360", "handle": "garrytan", "name": "Garry Tan", "category": "researchers", "followers": 1160551, "text": "I just moved 89 of the 146 scheduled agents on my personal OpenClaw server to particle-1, and it's been great: fast, about 1/15th the cost of what I ran before, and it finishes long jobs.\n\nThe efficient frontier for intelligence per dollar is here. \n\nhttps://particle.ai/", "created_timestamp": 1798146802, "views": 19097, "bookmarks": 182, "likes": 170, "reposts": 9, "replies": 43, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.016, "score": 60.99}, {"id": "2135900032717005115", "url": "https://x.com/dickiebush/status/2135900032717005115", "handle": "dickiebush", "name": "Dickie Bush", "category": "indie", "followers": 449768, "text": "A handful of principles I’m repeating to myself:", "created_timestamp": 1798073225, "views": 13646, "bookmarks": 258, "likes": 260, "reposts": 36, "replies": 9, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.03, "score": 60.81}, {"id": "2136161114958577767", "url": "https://x.com/Wario64/status/2136161114958577767", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "ASTLIBRA Revision is $17.49 on US eShop https://buff.ly/ea2sxlb \nSteam https://buff.ly/JVWf4tl", "created_timestamp": 1798135472, "views": 75936, "bookmarks": 23, "likes": 64, "reposts": 6, "replies": 4, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.045, "score": 60.08}, {"id": "2136208707021148371", "url": "https://x.com/Wario64/status/2136208707021148371", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Hori - Electric Ocarina of Time maybe available at Best Buy ($49.99 - currently available to checkout) https://buff.ly/WOY3EoH #ad", "created_timestamp": 1798146819, "views": 80874, "bookmarks": 18, "likes": 142, "reposts": 10, "replies": 21, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.048, "score": 59.55}, {"id": "2136139764881633515", "url": "https://x.com/Wario64/status/2136139764881633515", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "killer7 is $9.99 on Steam https://buff.ly/h7blYQ0", "created_timestamp": 1798130382, "views": 83308, "bookmarks": 17, "likes": 96, "reposts": 15, "replies": 3, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.049, "score": 59.5}, {"id": "2135987042559594719", "url": "https://x.com/levelsio/status/2135987042559594719", "handle": "levelsio", "name": "@levelsio", "category": "indie", "followers": 1010985, "text": "Imagine being Jensen Huang right now, it'd be a lot like being James Watt in 1785", "created_timestamp": 1798093970, "views": 35641, "bookmarks": 52, "likes": 333, "reposts": 8, "replies": 69, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.035, "score": 59.49}, {"id": "2136216356370739611", "url": "https://x.com/Wario64/status/2136216356370739611", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Retro Rewind - Video Store Simulator is $13.93 on Steam https://buff.ly/039Zw02", "created_timestamp": 1798148642, "views": 67052, "bookmarks": 22, "likes": 58, "reposts": 2, "replies": 4, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.04, "score": 59.36}, {"id": "2136099621319348674", "url": "https://x.com/supabase/status/2136099621319348674", "handle": "supabase", "name": "Supabase", "category": "tech", "followers": 221622, "text": "dev team after a rust rewrite 🦀", "created_timestamp": 1798120811, "views": 25324, "bookmarks": 57, "likes": 841, "reposts": 62, "replies": 40, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.114, "score": 58.71}, {"id": "2136170321224794590", "url": "https://x.com/Wario64/status/2136170321224794590", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "The Messenger is $3.49 on US eShop https://buff.ly/b87hu2T \n$3.99 Steam https://buff.ly/nTirjFM \n$3.99 GOG https://buff.ly/fEoCMHe \n\nPS5/Switch physical $17.99/$20.99 at PNP https://buff.ly/PB23wa2 #ad", "created_timestamp": 1798137667, "views": 75740, "bookmarks": 13, "likes": 86, "reposts": 9, "replies": 1, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.045, "score": 58.19}, {"id": "2136202100203741337", "url": "https://x.com/Wario64/status/2136202100203741337", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Persona 4 Golden is $9.99 on US PSN https://buff.ly/W5ka5sn \n(Steam) $8.66 Gamebillet https://buff.ly/S8Ej3lk #ad", "created_timestamp": 1798145244, "views": 72131, "bookmarks": 12, "likes": 109, "reposts": 13, "replies": 3, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.043, "score": 57.71}, {"id": "2136188518984770021", "url": "https://x.com/Wario64/status/2136188518984770021", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Mewgenics is $20.99 on Steam https://buff.ly/7yqNpAL", "created_timestamp": 1798142006, "views": 80630, "bookmarks": 10, "likes": 279, "reposts": 28, "replies": 3, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.048, "score": 57.64}, {"id": "2136195777965826125", "url": "https://x.com/Wario64/status/2136195777965826125", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Windblown (Steam early access) is $14.30 on Gamebillet https://buff.ly/s9tyroE #ad", "created_timestamp": 1798143736, "views": 73805, "bookmarks": 11, "likes": 36, "reposts": 2, "replies": 4, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.044, "score": 57.54}, {"id": "2136213207392100596", "url": "https://x.com/Wario64/status/2136213207392100596", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Suit for Hire is $7.49 on Steam https://buff.ly/hTKjEY8", "created_timestamp": 1798147892, "views": 68289, "bookmarks": 12, "likes": 48, "reposts": 6, "replies": 1, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.04, "score": 57.46}, {"id": "2136210211924840454", "url": "https://x.com/Wario64/status/2136210211924840454", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "DOOM + DOOM II (Steam) w/ 1 more game/pack is $6.99 on Fanatical Build your own Special Editions Bundle https://buff.ly/HLJlEiN #ad \n\nadd more games/packs to save more ($3.50 or less per item)", "created_timestamp": 1798147178, "views": 66954, "bookmarks": 12, "likes": 58, "reposts": 4, "replies": 2, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.04, "score": 57.37}, {"id": "2136173867874058548", "url": "https://x.com/Wario64/status/2136173867874058548", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Tactics Ogre: Reborn (Steam) is $12.30 on GMG XP Offer https://buff.ly/85sKZ3V #ad\n\n$14.99 US eShop https://buff.ly/iwzIrzS\nUS PSN https://buff.ly/X71TU1V", "created_timestamp": 1798138512, "views": 73156, "bookmarks": 10, "likes": 51, "reposts": 4, "replies": 2, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.043, "score": 57.19}, {"id": "2136234890362323453", "url": "https://x.com/Wario64/status/2136234890362323453", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "extra 10% off bundles on Fanatical w/ code BUNDLES10 (ends 27th December 2026 at 9am GMT) https://buff.ly/IK1c6DY #ad", "created_timestamp": 1798153061, "views": 52801, "bookmarks": 15, "likes": 34, "reposts": 0, "replies": 1, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.031, "score": 57.02}, {"id": "2136062597929762876", "url": "https://x.com/levelsio/status/2136062597929762876", "handle": "levelsio", "name": "@levelsio", "category": "indie", "followers": 1010985, "text": "🏝️ Beautiful landing into Phuket\n\n🇹🇭 🙏 kapunakaaaaaaapp", "created_timestamp": 1798111984, "views": 35860, "bookmarks": 18, "likes": 309, "reposts": 2, "replies": 48, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.035, "score": 55.96}, {"id": "2136181975199445092", "url": "https://x.com/Wario64/status/2136181975199445092", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "428: Shibuya Scramble is $9.99 on Steam https://buff.ly/3NPikKp", "created_timestamp": 1798140445, "views": 76091, "bookmarks": 6, "likes": 42, "reposts": 3, "replies": 2, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.045, "score": 55.8}, {"id": "2135970729661464789", "url": "https://x.com/levelsio/status/2135970729661464789", "handle": "levelsio", "name": "@levelsio", "category": "indie", "followers": 1010985, "text": "Bug report for @X team: makes no sense Grok inside X Web has no idea which user it's talking to, seems it should be part of its system prompt?", "created_timestamp": 1798090081, "views": 37230, "bookmarks": 15, "likes": 209, "reposts": 3, "replies": 54, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.037, "score": 55.53}, {"id": "2136238437963333707", "url": "https://x.com/Wario64/status/2136238437963333707", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Sekiro: Shadows Die Twice - GOTY Edition is $29.99 on Steam https://buff.ly/qAPbYC4 \nUS PSN https://buff.ly/KivGAKq \nXbox https://buff.ly/c3SS7rP", "created_timestamp": 1798153907, "views": 54173, "bookmarks": 9, "likes": 105, "reposts": 9, "replies": 7, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.032, "score": 55.5}, {"id": "2136232156783423896", "url": "https://x.com/Wario64/status/2136232156783423896", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Lobotomy Corporation | Monster Management Simulation is $8.49 on Steam https://buff.ly/lhQJfqL", "created_timestamp": 1798152410, "views": 52723, "bookmarks": 9, "likes": 19, "reposts": 2, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.031, "score": 55.38}, {"id": "2136146307584815467", "url": "https://x.com/Wario64/status/2136146307584815467", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Free $10 Marshalls eGift Card on Xfinity Rewards https://customer.xfinity.com/membership", "created_timestamp": 1798131942, "views": 76240, "bookmarks": 5, "likes": 39, "reposts": 1, "replies": 4, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.045, "score": 55.28}, {"id": "2136226366206935128", "url": "https://x.com/Wario64/status/2136226366206935128", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Spelunky 2 is $6.99 on Steam https://buff.ly/kvAh7UF \n$9.99 US eShop https://buff.ly/UwBeR8B", "created_timestamp": 1798151029, "views": 59055, "bookmarks": 6, "likes": 28, "reposts": 2, "replies": 2, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.035, "score": 54.65}, {"id": "2136174455386992741", "url": "https://x.com/perplexity_ai/status/2136174455386992741", "handle": "perplexity_ai", "name": "Perplexity", "category": "official", "followers": 520952, "text": "Our product team trained a Teammate to own our changelog.\n\nWhen enough launches ship for a new edition, it updates the Google Doc, messages launch owners in Slack for details, and resolves comments.\n\nThe team then steps in for a final review before publishing.", "created_timestamp": 1798138653, "views": 19783, "bookmarks": 22, "likes": 131, "reposts": 14, "replies": 37, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.038, "score": 54.05}, {"id": "2136211812013986030", "url": "https://x.com/Wario64/status/2136211812013986030", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Sakuna: Of Rice and Ruin is $14.99 on Steam https://buff.ly/ulxl1TI \nUS eShop https://buff.ly/TUkMF4h", "created_timestamp": 1798147559, "views": 63224, "bookmarks": 3, "likes": 40, "reposts": 3, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.037, "score": 53.01}, {"id": "2136234228056801305", "url": "https://x.com/Wario64/status/2136234228056801305", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "DRAGON QUEST III HD-2D Remake (Steam) is $24.60 on GMG XP Offer https://buff.ly/YCGSJnq #ad \n\n$29.99 US eShop https://buff.ly/pnlFxoF\nXbox https://buff.ly/4ZpsAwh\n\n$25 PS5/XSX Amazon https://link.amazon/B02y8EmS0", "created_timestamp": 1798152903, "views": 48853, "bookmarks": 4, "likes": 37, "reposts": 3, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.029, "score": 52.63}, {"id": "2136246741796081822", "url": "https://x.com/Wario64/status/2136246741796081822", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "Slime Rancher 2 (Steam) is $14.03 on GMG https://buff.ly/dr4OCJH #ad\n\n$17.99 US PSN https://buff.ly/jIS8rwZ\nXbox https://buff.ly/5LSwHqS", "created_timestamp": 1798155887, "views": 36045, "bookmarks": 5, "likes": 23, "reposts": 1, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.021, "score": 51.9}, {"id": "2136165725538762753", "url": "https://x.com/Wario64/status/2136165725538762753", "handle": "Wario64", "name": "Wario64", "category": "deals", "followers": 1687899, "text": "How to Fish is $4.95 on Steam https://buff.ly/mq8pUXk", "created_timestamp": 1798136571, "views": 77247, "bookmarks": 1, "likes": 45, "reposts": 1, "replies": 1, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.046, "score": 51.52}, {"id": "2136145006846943251", "url": "https://x.com/Docker/status/2136145006846943251", "handle": "Docker", "name": "Docker", "category": "tech", "followers": 567897, "text": "Pairing with an agent locally and running background jobs in the cloud aren't competing approaches. \n\nThey're two different kinds of work. @srinisekaran's breakdown of local vs cloud for Docker Sandboxes covers when each makes sense and how to move between them without rebuilding the setup: \n\nhttps://bit.ly/4BPDIGs", "created_timestamp": 1798131631, "views": 7187, "bookmarks": 19, "likes": 49, "reposts": 1, "replies": 4, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.013, "score": 49.04}, {"id": "2136156769550303252", "url": "https://x.com/arvidkahl/status/2136156769550303252", "handle": "arvidkahl", "name": "Arvid Kahl", "category": "indie", "followers": 219486, "text": "Claude found 35 slow queries, and 8 of them were sped up by 99%+. \n\nHere are the results of the overnight Opus 5.6 run I started right after posting the tweet below.\n\nAll changes required a full green test suite, verified replica-run benchmark queries, and independent reproduction of pre/post values and the code changes in the PR via another agent (Codex).\n\nThere is no reason not to run this every single week, on a schedule.", "created_timestamp": 1798134436, "views": 4097, "bookmarks": 34, "likes": 63, "reposts": 5, "replies": 60, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.019, "score": 48.58}, {"id": "2136092381791289518", "url": "https://x.com/tibo_maker/status/2136092381791289518", "handle": "tibo_maker", "name": "Tibo", "category": "indie", "followers": 222944, "text": "everything that happened in AI in 2026, in 2 minutes", "created_timestamp": 1798119085, "views": 4732, "bookmarks": 15, "likes": 48, "reposts": 3, "replies": 30, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.021, "score": 46.49}, {"id": "2136100445965738272", "url": "https://x.com/Shpigford/status/2136100445965738272", "handle": "Shpigford", "name": "Josh Pigford", "category": "indie", "followers": 78945, "text": "huge release for https://nurb.app that i'm just gonna drop here and not spend too much time yapping about because it's christmas and i've got a much larger rollout of this update that i'll talk more about next week but you should still know about it b/c it's amazing. 🎄", "created_timestamp": 1798121007, "views": 2735, "bookmarks": 23, "likes": 40, "reposts": 0, "replies": 8, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.035, "score": 45.59}, {"id": "2136238328001482929", "url": "https://x.com/swyx/status/2136238328001482929", "handle": "swyx", "name": "swyx (@thinkymachines shill account)", "category": "researchers", "followers": 230418, "text": "this startup is @greptile. and pg's chart understates growth!\n\nthey are 2 years into the War on Bugs and now review over 2% of PR's on @GitHub. @dakshgup estimates 10% of GDP growth now comes from inference, and 8% of that is coding agents that need review.\n\nafter @ericvishria led the A last year, they're now in takeoff, raising a series B and announced Greptile v6, which is #1 on ValidationBench. \n\n@latentspace started the year predicting the Death of the Code Review, it seems appropriate ending it with a check on the #1 bottleneck for any software factory. it's such a painful problem that about 1/4 of customers pay for MULTIPLE code review bots, not just greptile.\n\n---\nthis xmas eve, excited to work with @GiveDirectly as our first nonprofit sponsor! one of the best ways to help out less fortunate humans this holiday season.", "created_timestamp": 1798153881, "views": 4104, "bookmarks": 12, "likes": 22, "reposts": 1, "replies": 26, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.018, "score": 45.14}, {"id": "2136221163353198823", "url": "https://x.com/WIRED/status/2136221163353198823", "handle": "WIRED", "name": "WIRED", "category": "tech", "followers": 10464161, "text": "For Halloween 2026, WIRED published four ghost stories. One of them explored the haunting question: Should we put the internet out of its misery? https://buff.ly/uiiizz0", "created_timestamp": 1798149789, "views": 8298, "bookmarks": 4, "likes": 3, "reposts": 2, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.001, "score": 44.79}, {"id": "2136099297422623039", "url": "https://x.com/NFTCPS/status/2136099297422623039", "handle": "NFTCPS", "name": "鸟哥 | 蓝鸟会🕊️", "category": "deals", "followers": 148062, "text": "卧槽！发条小红书、抖音也能接单赚钱了。国内宝妈做兼职副业，可以看看！多一个渠道！\n\n这个网站全是推广任务，固定奖励一单 几块到几十 块，高的按每千次互动给 200 块。\n\n一大半已经显示 Sold Out……\n\n还剩 28 个互动任务，手快的冲，手慢的只能等下一批。\n\n想看看自己能接哪单的，点这里👇\n\n🔗 https://bluev.fun/secret/a/ky2rbdg0", "created_timestamp": 1798120733, "views": 3261, "bookmarks": 14, "likes": 9, "reposts": 1, "replies": 5, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.022, "score": 44.66}, {"id": "2136013729343176746", "url": "https://x.com/NFTCPS/status/2136013729343176746", "handle": "NFTCPS", "name": "鸟哥 | 蓝鸟会🕊️", "category": "deals", "followers": 148062, "text": "卧槽! 币安Agentic Wallet能自己管LP了：价格出区间自动再平衡，跌破止损线自动撤池换U\n\n热门代币的LP，APR通常比主流币对高出一截。麻烦在于LP有价格区间，价格一旦跑出去，仓位就不再赚手续费，还可能被动换成一堆正在下跌的币。想吃这份收益，就得一直盯盘，普通人很难做到。\n\n过去说到Agent，大家多半想到让它帮忙下单、买卖。币安Agentic Wallet现在把能力往前推了一步，组LP、管LP也能交给它。\n\n操作流程很短：\n先安装币安Agentic Wallet并登录；\n再用它给目标交易对提供流动性；\n最后用一句话设定策略。\n\n策略直接用大白话写，比如这两种常见需求：\n自动调仓：\"监控我的ANTB/USDT LP，价格超出区间就自动再平衡。\"\n止损保护：\"如果ANTB价格低于120美元，就取出LP并全部卖为USDT。\"\n\n这两条只是示例，具体条件可以按自己的风险偏好定制。\n\n设定好以后，Agent会全天候盯着仓位。价格偏离就调整，触发条件就止损，让LP尽量留在能赚手续费的区间里。\n\n手动做LP最耗精力的两件事，一个是调区间，一个是该撤的时候及时撤，现在都可以交给Agent执行。区间设多宽、止损线放在哪，还是得自己想清楚，Agent负责的是按你的规则执行。\n\n更多DeFi用例可以看官方文档：\n🔗 https://web3.binance.com/zh-CN/dev-docs/products/agentic-wallet/use-cases/trading/defi?utm_source=xpost&utm_medium=bncn", "created_timestamp": 1798100332, "views": 12579, "bookmarks": 1, "likes": 10, "reposts": 1, "replies": 4, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.085, "score": 43.83}, {"id": "2136144948009275663", "url": "https://x.com/MIT_CSAIL/status/2136144948009275663", "handle": "MIT_CSAIL", "name": "MIT CSAIL", "category": "tech", "followers": 355705, "text": "There’s nothing quite like the holiday season at MIT.\n\nImages v/MIT & MIT Museum", "created_timestamp": 1798131617, "views": 4877, "bookmarks": 6, "likes": 48, "reposts": 2, "replies": 1, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.014, "score": 43.72}, {"id": "2136190760093429836", "url": "https://x.com/Shpigford/status/2136190760093429836", "handle": "Shpigford", "name": "Josh Pigford", "category": "indie", "followers": 78945, "text": "🎄 https://nurb.app", "created_timestamp": 1798142540, "views": 2277, "bookmarks": 16, "likes": 24, "reposts": 3, "replies": 4, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.029, "score": 43.57}, {"id": "2136237433247453364", "url": "https://x.com/simonw/status/2136237433247453364", "handle": "simonw", "name": "Simon Willison", "category": "researchers", "followers": 282994, "text": "Here's a video about Datasette Edit - a new variant of my Datasette Lite (Datasette in Pyodide/WebAssembly) that is designed to provide a free browser-based tool for loading data into SQLite, modifying and cleaning it, and download the resulting file https://www.youtube.com/watch?v=gC27QLuCSAA", "created_timestamp": 1798153668, "views": 5743, "bookmarks": 4, "likes": 12, "reposts": 0, "replies": 13, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": false, "ratio": 0.02, "score": 43.29}, {"id": "2135940048524652837", "url": "https://x.com/Nicolascole77/status/2135940048524652837", "handle": "Nicolascole77", "name": "Nicolas Cole 🚢👻", "category": "indie", "followers": 230420, "text": "A Service is a task. A Packaged Service is a bundle of outcomes.\n\nMost freelance writers stay overworked and underpaid because they compete to deliver tasks:\n• \"I write blog posts\"\n• \"I draft newsletters\"\n• \"I manage social copy\"\n\nClients don't value tasks. They value outcomes.\n\nWhen you bundle your deliverables into a defined package with a clear outcome, you stop selling labor and start commanding premium pricing.", "created_timestamp": 1798082766, "views": 2686, "bookmarks": 12, "likes": 33, "reposts": 1, "replies": 14, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.012, "score": 43.27}, {"id": "2136093214218113188", "url": "https://x.com/hotukdeals/status/2136093214218113188", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Last-minute gaming bargain 🚨🫣 https://hukd.com/bfywsc", "created_timestamp": 1798119283, "views": 8886, "bookmarks": 1, "likes": 1, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.078, "score": 42.29}, {"id": "2136004473176641780", "url": "https://x.com/dvassallo/status/2136004473176641780", "handle": "dvassallo", "name": "Daniel Vassallo", "category": "indie", "followers": 207101, "text": "Scotland is pretty 🏴󠁧󠁢󠁳󠁣󠁴󠁿", "created_timestamp": 1798098126, "views": 8869, "bookmarks": 1, "likes": 282, "reposts": 0, "replies": 20, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.043, "score": 42.11}, {"id": "2136017412021735539", "url": "https://x.com/NFTCPS/status/2136017412021735539", "handle": "NFTCPS", "name": "鸟哥 | 蓝鸟会🕊️", "category": "deals", "followers": 148062, "text": "不得不说老徐的动作真是快，怪不得OKB价格一直这么坚挺，@XLayerOfficial 的后量子签名验证现已在主网上线。\n\n现在大部分链上钱包靠椭圆曲线签名来保护资产，理论上，算力足够强的量子计算机可以破解这类签名。这事离现实还有距离，但公链提前布局抗量子，已经慢慢变成一个新叙事。\n\nX Layer 这次上的是原生后量子签名验证，算是最早把这项能力带上主网的公链之一。支持两套 NIST 标准化的签名方案，ML-DSA-65 和 SLH-DSA，还配了 SDK，开发者能在自己的项目里生成和验证这类签名。\n\n测试网体验入口\n🔗 https://web3.okx.com/xlayer/pqc-sign?channelid=ACE_web3_534583\n\n现在到了主网阶段。按官方说法，任何人都可以用 OKX Wallet 在 X Layer 上创建后量子钱包，开发者可以开始把后量子签名接进自己的 dApp，Exchange OS 之后也会支持。区块浏览器同步上了后量子验证标签，主网上的这类交易能直接在链上查看和核验。\n\n一笔主网示例交易\n🔗 https://web3.okx.com/explorer/x-layer/evm/tx/0x8d8a899356f95b456b7362bdfda11b0a08500f97b4194b9112b0b5f0b64ccc86\n\nOKX Wallet 那边也表示，正在准备上线后量子支持。老用户不用慌，现有钱包和资产不需要做任何操作。\n\n接下来要看的，是有多少 dApp 真正把后量子签名接进去用起来。", "created_timestamp": 1798101210, "views": 12961, "bookmarks": 0, "likes": 10, "reposts": 2, "replies": 7, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.088, "score": 41.57}, {"id": "2136232920536801431", "url": "https://x.com/patio11/status/2136232920536801431", "handle": "patio11", "name": "Patrick McKenzie", "category": "researchers", "followers": 205254, "text": "Merry Christmas to all, even Claude, who does not appreciate that caramelizing onions is harder than it looks.", "created_timestamp": 1798152592, "views": 4984, "bookmarks": 2, "likes": 199, "reposts": 0, "replies": 16, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.024, "score": 40.92}, {"id": "2136061838781518002", "url": "https://x.com/ThePSF/status/2136061838781518002", "handle": "ThePSF", "name": "Python Software Foundation", "category": "tech", "followers": 693303, "text": "The PSF office is closed Dec. 24 and 25 for the U.S. holiday, and much of our tiny-but-mighty team will be offline through the end of the year to rest and recharge. Friendly pings in the new year are always welcome 🎊", "created_timestamp": 1798111803, "views": 4568, "bookmarks": 2, "likes": 12, "reposts": 4, "replies": 1, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.007, "score": 40.45}, {"id": "2136007898425962591", "url": "https://x.com/NFTCPS/status/2136007898425962591", "handle": "NFTCPS", "name": "鸟哥 | 蓝鸟会🕊️", "category": "deals", "followers": 148062, "text": "卧槽！这也太帅了！我收到圣诞礼物了，兄弟们，是一件@Gate交易所送的战袍！\n\n时间过得太快了，又到圣诞节了。我今天一看日期，我靠，明天就是圣诞节了。最近都忙傻了，感谢@luxiong_Gate 陆兄，这是我这个圣诞节收到的最好的礼物！\n\n也祝大家圣诞快乐，明年加密市场起飞！", "created_timestamp": 1798098942, "views": 10145, "bookmarks": 0, "likes": 20, "reposts": 0, "replies": 11, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.069, "score": 40.41}, {"id": "2136054353135870149", "url": "https://x.com/ThePSF/status/2136054353135870149", "handle": "ThePSF", "name": "Python Software Foundation", "category": "tech", "followers": 693303, "text": "Support @PyOhio, a PSF Fiscal Sponsoree! This annual regional PyCon brings together Python users from across the Midwest with talks and content for all experience levels. Donate today to support #PythonForEveryone: https://psfmember.org/civicrm/contribute/transact/?reset=1&id=45", "created_timestamp": 1798110018, "views": 3947, "bookmarks": 1, "likes": 3, "reposts": 3, "replies": 1, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.006, "score": 38.4}, {"id": "2136210725030822189", "url": "https://x.com/hotukdeals/status/2136210725030822189", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "BA's worldwide flight sale is LIVE! ✈️🥳 https://hukd.com/7mb7ie", "created_timestamp": 1798147300, "views": 3608, "bookmarks": 1, "likes": 3, "reposts": 1, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.032, "score": 38.15}, {"id": "2135948053358006440", "url": "https://x.com/Shpigford/status/2135948053358006440", "handle": "Shpigford", "name": "Josh Pigford", "category": "indie", "followers": 78945, "text": "but seriously.", "created_timestamp": 1798084674, "views": 2245, "bookmarks": 2, "likes": 21, "reposts": 0, "replies": 5, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.028, "score": 37.47}, {"id": "2136054939793100817", "url": "https://x.com/hotukdeals/status/2136054939793100817", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Dehumidifier bargain of the week? 😱🫣 https://hukd.com/ktn79f", "created_timestamp": 1798110158, "views": 2947, "bookmarks": 1, "likes": 1, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.026, "score": 37.24}, {"id": "2136080112323891635", "url": "https://x.com/hotukdeals/status/2136080112323891635", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Terry's has had a price cut... 🫣❤️ https://hukd.com/xey8oe", "created_timestamp": 1798116159, "views": 4267, "bookmarks": 0, "likes": 2, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.038, "score": 36.5}, {"id": "2136100585937977743", "url": "https://x.com/hotukdeals/status/2136100585937977743", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "A cheeky bargain hiding here 😎🔥 https://hukd.com/rvzk8h", "created_timestamp": 1798121041, "views": 4190, "bookmarks": 0, "likes": 1, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.037, "score": 36.41}, {"id": "2135918412693938632", "url": "https://x.com/RedFlagDeals/status/2135918412693938632", "handle": "RedFlagDeals", "name": "RedFlagDeals.com", "category": "deals", "followers": 71696, "text": "365-day low tool deal at https://Amazon.ca! 🔧🔥\n\nThe Knipex 87 01 125 5\" Mini Cobra Pliers are down to $38.95!   \n\n🔹 85g, push-button adjust (13 positions, up to 1\" pipe / 27mm nut), self-locking 61 HRC teeth.   \n\n👉 https://buff.ly/rIygRiT", "created_timestamp": 1798077607, "views": 2366, "bookmarks": 1, "likes": 3, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.033, "score": 36.32}, {"id": "2136037574737092861", "url": "https://x.com/hotukdeals/status/2136037574737092861", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Who'd love one of these? 👀🔥 https://hukd.com/elt2z4", "created_timestamp": 1798106018, "views": 4072, "bookmarks": 0, "likes": 4, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.036, "score": 36.28}, {"id": "2136195384749760999", "url": "https://x.com/hotukdeals/status/2136195384749760999", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Not even a fiver! 😳 https://hukd.com/7b1qdq", "created_timestamp": 1798143642, "views": 4005, "bookmarks": 0, "likes": 0, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.035, "score": 36.21}, {"id": "2136021724923637762", "url": "https://x.com/hotukdeals/status/2136021724923637762", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Don't miss that voucher box 🫣 https://hukd.com/nwo56u", "created_timestamp": 1798102239, "views": 3974, "bookmarks": 0, "likes": 1, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.035, "score": 36.17}, {"id": "2136190464059490598", "url": "https://x.com/StanfordHAI/status/2136190464059490598", "handle": "StanfordHAI", "name": "Stanford HAI", "category": "tech", "followers": 111549, "text": "In 2027, @StanfordHAI's @kingjen expects the cybersecurity weaknesses that have piled up over three decades to reach a breaking point, as AI-powered attacks threaten critical infrastructure. Read more predictions here: https://hai.stanford.edu/news/what-will-happen-in-ai-in-2027-eight-predictions-from-stanford-hai-experts", "created_timestamp": 1798142469, "views": 1062, "bookmarks": 4, "likes": 8, "reposts": 5, "replies": 2, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.01, "score": 35.91}, {"id": "2136030792014815666", "url": "https://x.com/hotukdeals/status/2136030792014815666", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "This is SUCH good value! 🤯😱 https://hukd.com/nxu8em", "created_timestamp": 1798104401, "views": 3677, "bookmarks": 0, "likes": 3, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.032, "score": 35.82}, {"id": "2136162161831407881", "url": "https://x.com/hotukdeals/status/2136162161831407881", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Anyone still after this Zelda game? 👀🥰 https://hukd.com/5h5llh", "created_timestamp": 1798135722, "views": 3670, "bookmarks": 0, "likes": 1, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.032, "score": 35.81}, {"id": "2135996805049364771", "url": "https://x.com/hotukdeals/status/2135996805049364771", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Who's grabbing a few? 😂🔥 https://hukd.com/sjg2ph", "created_timestamp": 1798096297, "views": 3528, "bookmarks": 0, "likes": 2, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.031, "score": 35.64}, {"id": "2136046978630857028", "url": "https://x.com/hotukdeals/status/2136046978630857028", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "LEGO fans, would you bite? 🤗🤔 https://hukd.com/20kht5", "created_timestamp": 1798108260, "views": 3496, "bookmarks": 0, "likes": 1, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.031, "score": 35.6}, {"id": "2136152744951984611", "url": "https://x.com/hotukdeals/status/2136152744951984611", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Need a gift in a hurry? 🍫😘 https://hukd.com/p91ief", "created_timestamp": 1798133476, "views": 3404, "bookmarks": 0, "likes": 2, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.03, "score": 35.48}, {"id": "2136143550756585821", "url": "https://x.com/hotukdeals/status/2136143550756585821", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Bargain spotted on Cadbury Heroes 🫣😳 https://hukd.com/b62j8g", "created_timestamp": 1798131284, "views": 3367, "bookmarks": 0, "likes": 0, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.03, "score": 35.43}, {"id": "2136175799900229930", "url": "https://x.com/hotukdeals/status/2136175799900229930", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Christmas cinema tickets for £2 🥰🍿 https://hukd.com/4wdes8", "created_timestamp": 1798138973, "views": 3238, "bookmarks": 0, "likes": 0, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.029, "score": 35.25}, {"id": "2136115638187823281", "url": "https://x.com/hotukdeals/status/2136115638187823281", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Someone's spotted a good one 🥳🔥 https://hukd.com/2a544i", "created_timestamp": 1798124629, "views": 3181, "bookmarks": 0, "likes": 1, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.028, "score": 35.17}, {"id": "2136066539077898420", "url": "https://x.com/hotukdeals/status/2136066539077898420", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Who wants £20 off their shop? 😉🔥 https://hukd.com/c9qomz", "created_timestamp": 1798112923, "views": 3164, "bookmarks": 0, "likes": 3, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.028, "score": 35.15}, {"id": "2136105021842313678", "url": "https://x.com/hotukdeals/status/2136105021842313678", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Check your local! 👀 https://hukd.com/nvo2if", "created_timestamp": 1798122098, "views": 3112, "bookmarks": 0, "likes": 1, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.027, "score": 35.07}, {"id": "2136016205504778511", "url": "https://x.com/hotukdeals/status/2136016205504778511", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "50p?! That's mad 🤩🔥 https://hukd.com/fg3z5b", "created_timestamp": 1798100923, "views": 3089, "bookmarks": 0, "likes": 2, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.027, "score": 35.04}, {"id": "2135979952415629462", "url": "https://x.com/hotukdeals/status/2135979952415629462", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Final day to grab this chocolate deal! 🚨🥳 https://hukd.com/fhxdzu", "created_timestamp": 1798092279, "views": 3086, "bookmarks": 0, "likes": 1, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.027, "score": 35.03}, {"id": "2136005868189589668", "url": "https://x.com/hotukdeals/status/2136005868189589668", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Got a friend or family member working in healthcare over Christmas? Send this their way ❤️ https://hukd.com/o1gm6x", "created_timestamp": 1798098458, "views": 3030, "bookmarks": 0, "likes": 1, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.027, "score": 34.95}, {"id": "2136029522860326947", "url": "https://x.com/hotukdeals/status/2136029522860326947", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "Know someone with little ones? Tag them! 🎅❤️ https://hukd.com/trlvdi", "created_timestamp": 1798104098, "views": 2747, "bookmarks": 0, "likes": 2, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.024, "score": 34.51}, {"id": "2136129717195456570", "url": "https://x.com/hotukdeals/status/2136129717195456570", "handle": "hotukdeals", "name": "hotukdeals", "category": "deals", "followers": 113223, "text": "A buttery good find! 😂 https://hukd.com/ib109v", "created_timestamp": 1798127986, "views": 2640, "bookmarks": 0, "likes": 1, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.023, "score": 34.34}, {"id": "2136137385465278732", "url": "https://x.com/llama_index/status/2136137385465278732", "handle": "llama_index", "name": "LlamaIndex 🦙", "category": "tech", "followers": 126928, "text": "Gerald has read every letter to Santa by hand for 312 years. He hasn't been home for Christmas since 1714.\n\nWe made him a little film. Fun fact: one of the letters is real, from a kid in 1909.\n\nHappy holidays from LlamaIndex! 🦙", "created_timestamp": 1798129814, "views": 1867, "bookmarks": 0, "likes": 7, "reposts": 2, "replies": 1, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.015, "score": 32.79}, {"id": "2136181367738187799", "url": "https://x.com/hackernoon/status/2136181367738187799", "handle": "hackernoon", "name": "HackerNoon | Learn Any Technology", "category": "tech", "followers": 94714, "text": "About 10,000 fake AI agent skills topped Vercel's https://skills.sh to spread a Windows stealer. How it worked, what Vercel said, and what to do now.\n#aiagentskills #vercel...Show more", "created_timestamp": 1798140301, "views": 435, "bookmarks": 1, "likes": 2, "reposts": 0, "replies": 1, "replying_to": null, "channel": "statuses", "reposted_by": null, "has_media": true, "ratio": 0.005, "score": 28.83}, {"id": "2136031849382047922", "url": "https://x.com/hackernoon/status/2136031849382047922", "handle": "hackernoon", "name": "HackerNoon | Learn Any Technology", "category": "tech", "followers": 94714, "text": "Learn how spec-status reconciles GitHub issues with software roadmaps using evidence-based reporting, human approvals and incremental verification.\n#specdrivendevelopment #githubspeckit...Show more", "created_timestamp": 1798104653, "views": 581, "bookmarks": 0, "likes": 0, "reposts": 0, "replies": 2, "replying_to": null, "channel": "statuses", "reposted_by": null, "has_media": true, "ratio": 0.006, "score": 27.68}, {"id": "2135967466538897468", "url": "https://x.com/hackernoon/status/2135967466538897468", "handle": "hackernoon", "name": "HackerNoon | Learn Any Technology", "category": "tech", "followers": 94714, "text": "More people increase spend immediately and capacity only if the delivery system can absorb them. Name the constraint, separate hire date from contribution da...\n#strategiccapacityplanningandresourceallocation #engineeringmanagement...Show more", "created_timestamp": 1798089303, "views": 556, "bookmarks": 0, "likes": 0, "reposts": 0, "replies": 1, "replying_to": null, "channel": "statuses", "reposted_by": null, "has_media": true, "ratio": 0.006, "score": 27.49}, {"id": "2135959916984578399", "url": "https://x.com/hackernoon/status/2135959916984578399", "handle": "hackernoon", "name": "HackerNoon | Learn Any Technology", "category": "tech", "followers": 94714, "text": "Post-quantum security is an executive portfolio problem involving data lifetimes, cryptographic inventory, vendor dependencies, migration capacity, and risk-...\n#platformasaproductandinternaldeveloperplatforms(idp) #postquantumsecurity...Show more", "created_timestamp": 1798087503, "views": 554, "bookmarks": 0, "likes": 0, "reposts": 0, "replies": 1, "replying_to": null, "channel": "statuses", "reposted_by": null, "has_media": true, "ratio": 0.006, "score": 27.47}, {"id": "2136069143342338385", "url": "https://x.com/hackernoon/status/2136069143342338385", "handle": "hackernoon", "name": "HackerNoon | Learn Any Technology", "category": "tech", "followers": 94714, "text": "How inDrive cut the memory of a Go config service serving 3M RPS: 8-byte params, a refcounted value pool, a linear scan instead of a map, chunked queues.\n#golang #memorymanagement...Show more", "created_timestamp": 1798113544, "views": 535, "bookmarks": 0, "likes": 1, "reposts": 0, "replies": 2, "replying_to": null, "channel": "statuses", "reposted_by": null, "has_media": true, "ratio": 0.006, "score": 27.32}, {"id": "2136060110464057717", "url": "https://x.com/hackernoon/status/2136060110464057717", "handle": "hackernoon", "name": "HackerNoon | Learn Any Technology", "category": "tech", "followers": 94714, "text": "Take a moment to see which are the most repetitive names in conversations about AI and the stock market, and you’ll quickly find your way around a handful of me\n#nvidia #aichips...Show more", "created_timestamp": 1798111391, "views": 530, "bookmarks": 0, "likes": 0, "reposts": 0, "replies": 1, "replying_to": null, "channel": "statuses", "reposted_by": null, "has_media": true, "ratio": 0.006, "score": 27.28}, {"id": "2136061836403331393", "url": "https://x.com/hackernoon/status/2136061836403331393", "handle": "hackernoon", "name": "HackerNoon | Learn Any Technology", "category": "tech", "followers": 94714, "text": "Rendered, and sending with a whole lotta hope 🤞\n\n2026 asked a lot of all of us. Despite all that, you kept shipping, wrote anyway, and showed up. The internet is better for it 💚\n\nHere's to a new year with fewer outages, more useful tech, and stories worth reading. We hope this holiday season gives you room to rest, recharge, and dream a little bigger.\n\nHappy holidays and a brighter 2027 from the HackerNoon team. 💚", "created_timestamp": 1798111802, "views": 506, "bookmarks": 0, "likes": 0, "reposts": 1, "replies": 0, "replying_to": null, "channel": "statuses", "reposted_by": null, "has_media": true, "ratio": 0.005, "score": 27.08}, {"id": "2136129790511853728", "url": "https://x.com/hackernoon/status/2136129790511853728", "handle": "hackernoon", "name": "HackerNoon | Learn Any Technology", "category": "tech", "followers": 94714, "text": "Multi-agent coding turning your app into spaghetti? Learn how strict MVC and a few Markdown rules files keep AI agents in their lane, from merges to security.\n#softwarearchitecture #aicoding...Show more", "created_timestamp": 1798128004, "views": 487, "bookmarks": 0, "likes": 0, "reposts": 0, "replies": 2, "replying_to": null, "channel": "statuses", "reposted_by": null, "has_media": true, "ratio": 0.005, "score": 26.91}, {"id": "2136144889662337368", "url": "https://x.com/hackernoon/status/2136144889662337368", "handle": "hackernoon", "name": "HackerNoon | Learn Any Technology", "category": "tech", "followers": 94714, "text": "List prices hide the bill: an output/input multiplier of 2.0x-8.3x, cache discounts of 75-98% and long-context cliffs decide what 20 LLM APIs really cost.\n#ai #llm...Show more", "created_timestamp": 1798131604, "views": 456, "bookmarks": 0, "likes": 0, "reposts": 0, "replies": 2, "replying_to": null, "channel": "statuses", "reposted_by": null, "has_media": true, "ratio": 0.005, "score": 26.63}, {"id": "2136159989332951050", "url": "https://x.com/hackernoon/status/2136159989332951050", "handle": "hackernoon", "name": "HackerNoon | Learn Any Technology", "category": "tech", "followers": 94714, "text": "Your data trains AI models, but you never get paid. Signed data-use receipts and a public royalty ledger pay contributors per use — with a working demo.\n#decentralizeai #decentralizeaihackathon...Show more", "created_timestamp": 1798135204, "views": 437, "bookmarks": 0, "likes": 2, "reposts": 0, "replies": 2, "replying_to": null, "channel": "statuses", "reposted_by": null, "has_media": true, "ratio": 0.005, "score": 26.44}, {"id": "2136145145028632885", "url": "https://x.com/FreeStuffFinder/status/2136145145028632885", "handle": "FreeStuffFinder", "name": "Free Stuff Finder", "category": "deals", "followers": 22208, "text": "🤸‍♀️Lululemon Leggings from $49 Shipped!\nPickup in 2 Hours: https://www.freestufffinder.com/lululemon-womens-leggings-from-39-reg-118/", "created_timestamp": 1798131664, "views": 152, "bookmarks": 0, "likes": 0, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.007, "score": 21.88}, {"id": "2136205933776945488", "url": "https://x.com/FreeStuffFinder/status/2136205933776945488", "handle": "FreeStuffFinder", "name": "Free Stuff Finder", "category": "deals", "followers": 22208, "text": "🛍️Victoria’s Secret PINK Panties 10 for $40!\nJUST $4 Each - Shop Now: https://www.freestufffinder.com/victorias-secret-panties/", "created_timestamp": 1798146158, "views": 138, "bookmarks": 0, "likes": 0, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.006, "score": 21.46}, {"id": "2136231915023663387", "url": "https://x.com/FreeStuffFinder/status/2136231915023663387", "handle": "FreeStuffFinder", "name": "Free Stuff Finder", "category": "deals", "followers": 22208, "text": "🧇Dash Disney Mini Waffle Maker $9.99!\nLimited Time: https://www.freestufffinder.com/dash-disney-mini-waffle-maker-9-99-at-target/", "created_timestamp": 1798152352, "views": 92, "bookmarks": 0, "likes": 0, "reposts": 0, "replies": 0, "replying_to": null, "channel": "media", "reposted_by": null, "has_media": true, "ratio": 0.004, "score": 19.71}], "sections": {"hot": ["2136113685974421903", "2136195685477486879", "2136251151515300060", "2135975845890339190", "2136146964597145849", "2136161304981176604", "2136149238442832359", "2136121185805189433", "2136151116970971512", "2136144985380864079"], "small": [], "money": ["2135940048524652837"], "deals": ["2136234890362323453", "2136146307584815467", "2135918412693938632", "2136021724923637762", "2135979952415629462"], "tech": ["2136156769550303252", "2136238328001482929", "2136031849382047922"]}, "llm": {"used": false, "model": "gpt-4o-mini", "translated": 0, "total_sent": 40, "error": "LLM 调用失败（已降级为本地规则）: HTTP 403: {\"error\":{\"message\":\"站点用户 API 仅开放图片接口，请使用 /v1/images/generations 或 /v1/images/edits\",\"type\":\"permission_error\",\"param\":null,\"code\":\"permission_denied\"}}"}};
+var POOL_META = {"verified_at": "2026-12-24T01:05:59.995411+08:00", "total": 100};
+
+var CAT = {
+  official:{label:"大公司官方",color:"var(--c-official)"},
+  researchers:{label:"研究员/创始人",color:"var(--c-researchers)"},
+  indie:{label:"海外独立开发者",color:"var(--c-indie)"},
+  deals:{label:"羊毛号",color:"var(--c-deals)"},
+  tech:{label:"技术号",color:"var(--c-tech)"}
+};
+var CAT_ORDER = ["official","researchers","indie","deals","tech"];
+var ACCOUNTS = SNAP.accounts || [];
+
+/* ============ 工具函数 ============ */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function fmt(n){
+  if(n==null || isNaN(n)) return "—";
+  n = Number(n);
+  if(n >= 1e8) return (n/1e8).toFixed(2).replace(/\.?0+$/,"") + "亿";
+  if(n >= 1e4) return (n/1e4).toFixed(1).replace(/\.0$/,"") + "万";
+  return String(Math.round(n));
+}
+function fmtRatio(r){
+  if(r==null || isNaN(r)) return "—";
+  if(r < 0.1) return "<0.1×";
+  return (r>=100 ? Math.round(r) : r.toFixed(1).replace(/\.0$/,"")) + "×";
+}
+function timeAgo(ts){
+  if(!ts) return "";
+  var s = Math.max(0, Math.floor(Date.now()/1000 - ts));
+  if(s < 3600) return Math.max(1,Math.floor(s/60)) + " 分钟前";
+  if(s < 86400) return Math.floor(s/3600) + " 小时前";
+  return Math.floor(s/86400) + " 天前";
+}
+function clockStr(d){
+  function p(n){ return (n<10?"0":"")+n; }
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes());
+}
+function hashCode(s){ var h=0; for(var i=0;i<s.length;i++){ h=(h*31 + s.charCodeAt(i))|0; } return Math.abs(h); }
+function isMostlyZh(text){
+  if(!text) return true;
+  var zh = (text.match(/[\u4e00-\u9fff]/g)||[]).length;
+  var en = (text.match(/[A-Za-z]/g)||[]).length;
+  return zh >= 6 && zh*2 >= en;
+}
+
+/* ============ 浏览器端 LLM 配置 ============ */
+var LLM_STORE_KEY = "x_radar_llm_cfg_v1";
+function getBrowserLLM(){
+  try{
+    var raw = localStorage.getItem(LLM_STORE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return {api_base:"https://api.openai.com/v1", model:"gpt-4o-mini", api_key:""};
+}
+function refreshLLMButton(){
+  var c = getBrowserLLM();
+  var btn = $("llmToggleBtn");
+  if(c.api_key){
+    btn.classList.add("on");
+    btn.innerHTML = '<span class="dot"></span>LLM 已配置（' + esc(c.model || "自定义") + '）';
+  }else{
+    btn.classList.remove("on");
+    btn.innerHTML = '<span class="dot"></span>LLM 翻译配置';
+  }
+}
+function initLLMDrawer(){
+  var c = getBrowserLLM();
+  $("llmBase").value = c.api_base || "https://api.openai.com/v1";
+  $("llmModel").value = c.model || "gpt-4o-mini";
+  $("llmKey").value = c.api_key || "";
+  refreshLLMButton();
+  $("llmToggleBtn").addEventListener("click", function(){
+    $("llmDrawer").classList.toggle("open");
+  });
+  $("llmSaveBtn").addEventListener("click", function(){
+    var next = {
+      api_base: ($("llmBase").value||"").trim() || "https://api.openai.com/v1",
+      model: ($("llmModel").value||"").trim() || "gpt-4o-mini",
+      api_key: ($("llmKey").value||"").trim()
+    };
+    try{ localStorage.setItem(LLM_STORE_KEY, JSON.stringify(next)); }catch(e){}
+    refreshLLMButton();
+    $("llmHint").textContent = next.api_key ? "已保存到本地浏览器，下次点击「开始扫描」将自动调用 LLM 翻译并转写。" : "已保存（未填 Key，实时扫描时将使用内置规则）。";
+  });
+  $("llmClearBtn").addEventListener("click", function(){
+    $("llmKey").value = "";
+    try{ localStorage.removeItem(LLM_STORE_KEY); }catch(e){}
+    refreshLLMButton();
+    $("llmHint").textContent = "已清除浏览器本地保存的 API Key。";
+  });
+}
+
+/* ============ 机械翻牌数字 ============ */
+function setFlaps(el, str){
+  el.innerHTML = "";
+  String(str).split("").forEach(function(ch){
+    var d = document.createElement("span");
+    d.className = "flap" + (/[万亿]/.test(ch) ? " unit" : "");
+    d.textContent = ch;
+    el.appendChild(d);
+  });
+}
+var flapTimers = {};
+function countFlaps(el, target){
+  var key = el.id;
+  if(flapTimers[key]) cancelAnimationFrame(flapTimers[key]);
+  var t0 = performance.now(), dur = 750;
+  function step(t){
+    var k = Math.min(1,(t-t0)/dur), e = 1-Math.pow(1-k,3);
+    setFlaps(el, Math.round(target*e));
+    if(k<1) flapTimers[key] = requestAnimationFrame(step);
+  }
+  flapTimers[key] = requestAnimationFrame(step);
+}
+
+/* ============ 雷达扫描盘 ============ */
+var scope = $("scope"), sctx = scope.getContext("2d");
+var sweepAngle = -Math.PI/2, scanning = false, blips = [], lastFrame = performance.now();
+var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function sizeScope(){
+  var r = scope.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio||1);
+  scope.width = Math.max(200, r.width*dpr); scope.height = scope.width;
+}
+function setBlips(posts){
+  var top = posts.slice().sort(function(a,b){ return (b.views||0)-(a.views||0); }).slice(0,42);
+  blips = top.map(function(p,i){
+    var h = hashCode(String(p.id));
+    return { ang:(h%360)*Math.PI/180, rad:0.16 + 0.78*Math.pow(i/Math.max(1,top.length-1),0.8),
+             big:i<5, flash:0 };
+  });
+}
+function addScanBlip(handle, ok){
+  var h = hashCode(handle.toLowerCase());
+  blips.push({ ang:(h%360)*Math.PI/180, rad:0.2+0.72*((h>>8)%100)/100,
+               big:false, flash:1, fail:!ok, temp:true });
+  if(blips.length > 170) blips = blips.filter(function(b){ return !b.temp; }).concat(blips.slice(-60));
+}
+function drawScope(now){
+  var dt = Math.min(0.05,(now-lastFrame)/1000); lastFrame = now;
+  var speed = reduceMotion ? 0 : (scanning ? 2.6 : 0.45);
+  sweepAngle = (sweepAngle + speed*dt) % (Math.PI*2);
+  var W = scope.width, C = W/2, R = W/2 - W*0.015;
+  sctx.clearRect(0,0,W,W);
+  sctx.strokeStyle = "rgba(87,255,138,.20)"; sctx.lineWidth = Math.max(1,W/420);
+  [0.25,0.5,0.75,1].forEach(function(k){
+    sctx.beginPath(); sctx.arc(C,C,R*k,0,Math.PI*2); sctx.stroke();
+  });
+  sctx.strokeStyle = "rgba(87,255,138,.13)";
+  for(var i=0;i<12;i++){
+    var a = i*Math.PI/6;
+    sctx.beginPath(); sctx.moveTo(C,C);
+    sctx.lineTo(C+Math.cos(a)*R, C+Math.sin(a)*R); sctx.stroke();
+  }
+  sctx.strokeStyle = "rgba(87,255,138,.45)";
+  for(var d=0;d<72;d++){
+    var aa = d*Math.PI/36, len = d%6===0 ? R*0.045 : R*0.022;
+    sctx.beginPath();
+    sctx.moveTo(C+Math.cos(aa)*(R-len), C+Math.sin(aa)*(R-len));
+    sctx.lineTo(C+Math.cos(aa)*R, C+Math.sin(aa)*R); sctx.stroke();
+  }
+  if(!reduceMotion){
+    for(var s=0;s<46;s++){
+      var a0 = sweepAngle - s*0.016, alpha = 0.16*(1-s/46);
+      sctx.fillStyle = "rgba(87,255,138,"+alpha.toFixed(3)+")";
+      sctx.beginPath(); sctx.moveTo(C,C);
+      sctx.arc(C,C,R,a0-0.017,a0); sctx.closePath(); sctx.fill();
+    }
+    sctx.strokeStyle = "rgba(190,255,205,.95)"; sctx.lineWidth = Math.max(1.4,W/300);
+    sctx.beginPath(); sctx.moveTo(C,C);
+    sctx.lineTo(C+Math.cos(sweepAngle)*R, C+Math.sin(sweepAngle)*R); sctx.stroke();
+  }
+  blips.forEach(function(b){
+    var x = C+Math.cos(b.ang)*R*b.rad, y = C+Math.sin(b.ang)*R*b.rad;
+    var behind = (sweepAngle - b.ang) % (Math.PI*2);
+    if(behind < 0) behind += Math.PI*2;
+    var glow = reduceMotion ? 0.75 : Math.max(0.14, Math.exp(-behind*0.9));
+    if(b.flash > 0){ glow = Math.max(glow, b.flash); b.flash = Math.max(0, b.flash - dt*0.55); }
+    var col = b.fail ? "255,93,93" : (b.big ? "255,180,84" : "87,255,138");
+    var r = (b.big ? W*0.011 : W*0.0075) * (0.7 + glow*0.7);
+    var g = sctx.createRadialGradient(x,y,0,x,y,r*3.4);
+    g.addColorStop(0,"rgba("+col+","+(0.95*glow).toFixed(3)+")");
+    g.addColorStop(1,"rgba("+col+",0)");
+    sctx.fillStyle = g;
+    sctx.beginPath(); sctx.arc(x,y,r*3.4,0,Math.PI*2); sctx.fill();
+    sctx.fillStyle = "rgba("+col+","+Math.min(1,glow+0.15).toFixed(3)+")";
+    sctx.beginPath(); sctx.arc(x,y,r,0,Math.PI*2); sctx.fill();
+  });
+  sctx.fillStyle = "#0d2417"; sctx.strokeStyle = "rgba(87,255,138,.6)";
+  sctx.beginPath(); sctx.arc(C,C,W*0.016,0,Math.PI*2); sctx.fill(); sctx.stroke();
+  requestAnimationFrame(drawScope);
+}
+window.addEventListener("resize", sizeScope);
+
+/* ============ 账号墙 ============ */
+var chipEls = {};
+function renderWall(){
+  var host = $("wallGroups"); host.innerHTML = ""; chipEls = {};
+  CAT_ORDER.forEach(function(cat){
+    var list = ACCOUNTS.filter(function(a){ return a.category===cat; });
+    var g = document.createElement("div"); g.className = "group";
+    var h = document.createElement("h3");
+    h.innerHTML = '<span class="dot" style="background:'+CAT[cat].color+'"></span>' +
+      esc(CAT[cat].label) + ' <span class="n">'+list.length+' 个</span>';
+    g.appendChild(h);
+    var chips = document.createElement("div"); chips.className = "chips";
+    list.forEach(function(a){
+      var c = document.createElement("span");
+      c.className = "chip"; c.title = a.name + " · 粉丝 " + fmt(a.followers);
+      c.innerHTML = "@"+esc(a.handle)+' <span class="f">'+fmt(a.followers)+'</span>';
+      chips.appendChild(c);
+      chipEls[a.handle.toLowerCase()] = c;
+    });
+    g.appendChild(chips); host.appendChild(g);
+  });
+  var vt = (POOL_META.verified_at || SNAP.generated_at || "").slice(0,16).replace("T"," ");
+  $("poolSub").textContent = "共 " + ACCOUNTS.length + " 个" + (vt ? " · " + vt + " 逐个验证通过" : "");
+}
+function setChip(handle, cls){
+  var c = chipEls[handle.toLowerCase()];
+  if(c) c.className = "chip" + (cls ? " "+cls : "");
+}
+function resetChips(){ ACCOUNTS.forEach(function(a){ setChip(a.handle,""); }); }
+
+/* ============ 分类、截止时间与转写规则（与后端 radar.py 同步） ============ */
+var DEAL = ["free","deal","discount","% off","credits","giveaway","coupon","voucher","免费","羊毛","优惠","折扣","限免","白嫖","赠送","额度"];
+var DEAL_STRONG = ["free giveaway","% off","giveaway","coupon code","promo code","voucher","免费领取","限免","白嫖","赠送额度","学生优惠"];
+var MONEY = ["mrr","arr","revenue","profit","pricing","monetiz","saas","business model","赚钱","收入","变现","副业","定价","客单价"];
+var TECH = ["github","open source","open-source","repo","compiler","framework","benchmark","cve-","开源","模型","框架","参数","编译器","代码仓库"];
+
+function hasWord(p, words){
+  var t = (p.text||"").toLowerCase();
+  return words.some(function(w){
+    if(/^[a-z]+$/.test(w)) return new RegExp("\\b"+w+"\\b").test(t);
+    return t.indexOf(w) !== -1;
+  });
+}
+function extractDeadline(p){
+  if(p.llm_deadline) return p.llm_deadline;
+  var t = p.text || "";
+  var m = t.match(/(?:截止(?:至|于|时间|日期)?|有效期至|到期(?:时间)?)\s*[:：]?\s*([^\s,，。；;\n]{2,20})/) ||
+          t.match(/(\d{4}年\d{1,2}月\d{1,2}日|\d{1,2}月\d{1,2}日)\s*(?:到期|截止)/) ||
+          t.match(/(?:ends?|until|expires?|valid\s+(?:until|through|thru)|offer\s+ends?)\s+(?:on\s+)?([A-Za-z0-9 ,:/\-\.]{3,36}?)(?=[)\],;.\n]|https?:\/\/|$)/i);
+  if(m && m[1]){
+    var val = m[1].replace(/^[\s\-:：,，.]+|[\s\-:：,，.]+$/g,"");
+    if(val && !/^\d{1,2}$/.test(val)) return val;
+  }
+  return "未注明";
+}
+function whyViralLocal(p){
+  if(p.llm_why_viral) return p.llm_why_viral;
+  var raw = p.text||"", r = [];
+  r.push("粉丝仅 "+fmt(p.followers)+"，浏览冲到 "+fmt(p.views)+"（"+fmtRatio(p.ratio)+"），算法推向了远超粉丝圈的受众");
+  var pct = raw.match(/\d+(\.\d+)?%/);
+  if(pct) r.push("开头带「"+pct[0]+"」具体硬数据，一眼可信");
+  var bmRate = p.views ? (p.bookmarks||0)/p.views*100 : 0;
+  if(bmRate >= 0.3) r.push("收藏率 "+bmRate.toFixed(2)+"%，具备实用资料属性");
+  if(raw.indexOf("?")!==-1 || raw.indexOf("？")!==-1) r.push("带疑问句互动钩子，评论反哺推荐");
+  if(p.has_media && r.length < 3) r.push("配有图/视频，停留时长高");
+  return r.slice(0,3).join("；") + "。";
+}
+function remakeLocal(p){
+  if(p.llm_remake_idea) return p.llm_remake_idea;
+  var raw = (p.text_zh || p.text || "").replace(/https?:\/\/\S+/g,"").replace(/\s+/g," ").trim();
+  return "中文拆解/实测：围绕「"+raw.slice(0,36)+"…」做本土化复现或 3 点核心拆解，附截图对比与可直接复用的步骤清单。";
+}
+function capPerAuthor(items, limit, maxPer){
+  var out = [], cnt = {};
+  for(var i=0;i<items.length;i++){
+    var p = items[i], h = (p.handle||"").toLowerCase();
+    if((cnt[h]||0) >= maxPer) continue;
+    cnt[h] = (cnt[h]||0) + 1;
+    out.push(p);
+    if(out.length >= limit) break;
+  }
+  return out;
+}
+function buildSections(posts){
+  var byScore = posts.slice().sort(function(a,b){ return (b.score||0)-(a.score||0) || (b.views||0)-(a.views||0); });
+  var hot = capPerAuthor(byScore.filter(function(p){ return p.llm_section !== "other"; }), 10, 2);
+  var used = {};
+  var small = capPerAuthor(posts.filter(function(p){
+    return (p.followers||1e9) < 100000 && (p.ratio||0) >= 3 && (p.views||0) >= 10000 && p.llm_section !== "other";
+  }).sort(function(a,b){ return (b.views||0)-(a.views||0); }), 6, 2);
+  small.forEach(function(p){ used[p.id] = 1; });
+
+  var deals = capPerAuthor(byScore.filter(function(p){
+    if(used[p.id]) return false;
+    return p.llm_section ? (p.llm_section === "deals") : ((p.category==="deals" && hasWord(p,DEAL)) || hasWord(p,DEAL_STRONG));
+  }), 10, 2);
+  deals.forEach(function(p){ used[p.id] = 1; });
+
+  var money = capPerAuthor(byScore.filter(function(p){
+    if(used[p.id]) return false;
+    return p.llm_section ? (p.llm_section === "money") : (hasWord(p,MONEY) && (p.category==="indie"||p.category==="researchers"||p.category==="official"));
+  }), 8, 2);
+  money.forEach(function(p){ used[p.id] = 1; });
+
+  var tech = capPerAuthor(byScore.filter(function(p){
+    if(used[p.id]) return false;
+    return p.llm_section ? (p.llm_section === "tech") : hasWord(p,TECH);
+  }), 10, 2);
+
+  return {hot:hot, small:small, money:money, deals:deals, tech:tech};
+}
+
+var SEC_DEFS = [
+  {key:"hot",   no:"一", title:"热点",       sub:"综合浏览、收藏、浏览/粉丝比 · 单账号限 2 条"},
+  {key:"small", no:"二", title:"小账号爆款", sub:"粉丝 <10万 且 浏览/粉丝 ≥3 · 附为什么爆与改版选题"},
+  {key:"money", no:"三", title:"赚钱信息差", sub:"收入 / 定价 / 变现信号"},
+  {key:"deals", no:"四", title:"羊毛清单",   sub:"截止时间摘自原文，没写标「未注明」"},
+  {key:"tech",  no:"五", title:"技术开源",   sub:"GitHub / 开源 / 模型 / 框架"}
+];
+
+function postHTML(p, rank, secKey){
+  var cat = CAT[p.category] || {label:p.category, color:"var(--dim)"};
+  var hasZh = !!(p.text_zh && p.text_zh.trim());
+  var mainText = hasZh ? p.text_zh : (p.text || "");
+  var showOrigBtn = hasZh && !isMostlyZh(p.text || "");
+  var long = mainText.length > 260;
+  var extra = "";
+  if(secKey === "small"){
+    extra = '<div class="insight"><div><b>为什么爆：</b>'+esc(whyViralLocal(p))+'</div>' +
+            '<div class="remake"><b>改版选题：</b>'+esc(remakeLocal(p))+'</div></div>';
+  }
+  var dl = secKey === "deals" ? '<span class="dl">截止 <b>'+esc(extractDeadline(p))+'</b></span>' : "";
+  var sumHTML = p.summary_zh ? '<div class="summary">要点：'+esc(p.summary_zh)+'</div>' : "";
+  return '<article class="post'+(rank===1?" top1":"")+'">' +
+    '<div class="rank">'+rank+'</div>' +
+    '<div><div class="meta">' +
+      '<span class="handle">@'+esc(p.handle)+'</span>' +
+      '<span class="name">'+esc(p.name||"")+'</span>' +
+      '<span class="cat" style="color:'+cat.color+';border-color:'+cat.color+'">'+esc(cat.label)+'</span>' +
+      (showOrigBtn ? '<span class="zh-badge">LLM 已译</span>' : "") +
+      (p.reposted_by ? '<span class="via">@'+esc(p.reposted_by)+' 转发</span>' : "") +
+      '<span class="time">'+esc(timeAgo(p.created_timestamp))+' · 粉丝 '+fmt(p.followers)+'</span>' +
+    '</div>' +
+    sumHTML +
+    '<p class="text">'+esc(mainText)+'</p>' +
+    (showOrigBtn ? '<div class="orig-box">【英文原文】\n'+esc(p.text)+'</div>' : "") +
+    '<div class="btn-row">' +
+      (long ? '<button class="more" type="button">展开全文</button>' : "") +
+      (showOrigBtn ? '<button class="orig-btn" type="button">查看英文原文</button>' : "") +
+    '</div>' +
+    '<div class="metrics">' +
+      '<span>浏览 <b>'+fmt(p.views)+'</b></span>' +
+      '<span>收藏 <b>'+fmt(p.bookmarks)+'</b></span>' +
+      '<span>点赞 <b>'+fmt(p.likes)+'</b></span>' +
+      '<span>转发 <b>'+fmt(p.reposts)+'</b></span>' +
+      '<span class="ratio">浏览/粉丝 <b>'+fmtRatio(p.ratio)+'</b></span>' + dl +
+    '</div>' + extra + '</div>' +
+    '<a class="origin" href="'+esc(p.url)+'" target="_blank" rel="noopener">原帖 ↗</a>' +
+  '</article>';
+}
+
+function renderSections(sections){
+  var host = $("sections"); host.innerHTML = "";
+  SEC_DEFS.forEach(function(def){
+    var list = sections[def.key] || [];
+    var sec = document.createElement("section");
+    sec.className = "panel brief"; sec.id = "sec-"+def.key;
+    var inner = '<div class="plate"><span class="no">'+def.no+'</span><h2>'+def.title+'</h2>' +
+      '<span class="sub">'+def.sub+'</span><span class="rule"></span>' +
+      '<span class="sub">'+list.length+' 条</span></div>';
+    if(list.length){
+      inner += '<div class="posts">' + list.map(function(p,i){ return postHTML(p,i+1,def.key); }).join("") + '</div>';
+    } else {
+      inner += '<p class="empty">本时段没有达到门槛的帖子——如实汇报，不拿旧数据补。</p>';
+    }
+    sec.innerHTML = inner;
+    host.appendChild(sec);
+  });
+  host.querySelectorAll(".more").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var t = btn.closest("div").parentElement.querySelector(".text");
+      var open = t.classList.toggle("open");
+      btn.textContent = open ? "收起" : "展开全文";
+    });
+  });
+  host.querySelectorAll(".orig-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var box = btn.closest("div").parentElement.querySelector(".orig-box");
+      var open = box.classList.toggle("open");
+      btn.textContent = open ? "隐藏英文原文" : "查看英文原文";
+    });
+  });
+}
+
+function renderTicker(hot){
+  if(!hot || !hot.length){
+    $("tickerTrack").innerHTML = '<span class="item">暂无热点数据，请运行 <b>python radar.py run</b> 或点击「开始扫描」</span>';
+    return;
+  }
+  var items = hot.map(function(p){
+    var t = (p.summary_zh || p.text_zh || p.text || "").replace(/\s+/g," ").slice(0,56);
+    return '<span class="item"><b>@'+esc(p.handle)+'</b> <span class="v">浏览 '+fmt(p.views)+'</span> '+esc(t)+'…</span>';
+  }).join("");
+  $("tickerTrack").innerHTML = items + items;
+}
+
+var displayedOk = 0;
+function setCounters(okCount, postCount, maxViews){
+  displayedOk = okCount;
+  countFlaps($("cAccounts"), ACCOUNTS.length);
+  countFlaps($("cOk"), okCount);
+  countFlaps($("cPosts"), postCount);
+  setFlaps($("cViews"), fmt(maxViews));
+}
+function readout(html){ $("readout").innerHTML = html; }
+
+/* ============ 快照展示（优先使用后端保存的 sections 顺序） ============ */
+function showSnapshot(snap){
+  SNAP = snap || SNAP;
+  ACCOUNTS = SNAP.accounts || ACCOUNTS;
+  renderWall();
+  var posts = SNAP.posts || [];
+  var byId = {};
+  posts.forEach(function(p){ byId[p.id] = p; });
+  var sections;
+  if(SNAP.sections && SNAP.sections.hot && SNAP.sections.hot.length){
+    sections = {};
+    ["hot","small","money","deals","tech"].forEach(function(k){
+      sections[k] = (SNAP.sections[k]||[]).map(function(id){ return byId[id]; }).filter(Boolean);
+    });
+  }else{
+    sections = buildSections(posts);
+  }
+  renderSections(sections);
+  renderTicker(sections.hot);
+  setBlips(posts);
+  var maxViews = posts.reduce(function(m,p){ return Math.max(m,p.views||0); },0);
+  var ok = (SNAP.stats.total||0) - (SNAP.stats.failed||[]).length;
+  setCounters(ok, SNAP.post_count || posts.length, maxViews);
+  var when = (SNAP.generated_at || "").slice(0,16).replace("T"," ") || "未生成";
+  var llm = SNAP.llm || {};
+  var llmLine = llm.used
+    ? '<span class="ok">已启用</span>（' + esc(llm.model) + ' · 翻译/转写 ' + llm.translated + '/' + llm.total_sent + ' 条）'
+    : '<span class="warn">' + esc(llm.error || "未启用，使用本地规则") + '</span>';
+  readout(
+    '&gt; 当前展示：<span class="ok">真实快照</span> ' + esc(when) + ' (Asia/Shanghai) · 过去 ' + (SNAP.hours||24) + ' 小时\n' +
+    '&gt; 账号 ' + SNAP.stats.total + ' 个：时间线 ' + SNAP.stats.statuses_ok +
+    ' + 重试 ' + SNAP.stats.retry_ok + ' + RSS ' + SNAP.stats.rss_ok +
+    ' + media 兜底 ' + SNAP.stats.media_ok + ' · 失败 ' + SNAP.stats.failed.length + ' 个' +
+    (SNAP.stats.failed.length ? '（' + SNAP.stats.failed.slice(0,8).map(function(h){return "@"+h;}).join("、") + (SNAP.stats.failed.length>8?"…":"") + '）' : '') + '\n' +
+    '&gt; 过滤回复 ' + (SNAP.dropped.reply||0) + ' / 广告 ' + (SNAP.dropped.ad||0) + ' / 重复 ' + (SNAP.dropped.dup||0) + ' / 短口水帖 ' + (SNAP.dropped.short||0) +
+    ' · 入选 ' + (SNAP.post_count||posts.length) + ' 条\n' +
+    '&gt; 中文翻译与转写：' + llmLine
+  );
+  $("scopeCap").innerHTML = '扫描盘待机 · 光点为快照热点帖 · <b>' + esc(when) + '</b>';
+}
+
+/* ============ 浏览器端 LLM 翻译（可选） ============ */
+async function translatePostsInBrowser(posts){
+  var cfg = getBrowserLLM();
+  if(!cfg.api_key) return {used:false, translated:0, total_sent:0, error:"未配置浏览器端 LLM Key"};
+  var targets = posts.slice(0, 24);
+  var base = (cfg.api_base || "https://api.openai.com/v1").replace(/\/+$/,"");
+  var url = base.endsWith("/chat/completions") ? base : (base + "/chat/completions");
+  var sys = '你是中文选题编辑。将给定的X帖子列表翻译成自然流畅的简体中文，严格返回JSON：{"items":[{"id":"...","text_zh":"...","summary_zh":"...","why_viral":"","remake_idea":""}]}。不编造数据。';
+  var ok = 0;
+  for(var i=0;i<targets.length;i+=8){
+    var batch = targets.slice(i, i+8).map(function(p){
+      return {id:p.id, handle:p.handle, followers:p.followers, views:p.views, ratio:p.ratio, text:(p.text||"").slice(0,600)};
+    });
+    readout('&gt; 正在调用浏览器端 LLM（' + esc(cfg.model) + '）翻译第 ' + (i+1) + '-' + Math.min(targets.length,i+8) + '/' + targets.length + ' 条…');
+    try{
+      var resp = await fetch(url, {
+        method:"POST",
+        headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.api_key},
+        body:JSON.stringify({model:cfg.model||"gpt-4o-mini", temperature:0.2, messages:[{role:"system",content:sys},{role:"user",content:JSON.stringify(batch)}]})
+      });
+      if(!resp.ok) continue;
+      var data = await resp.json();
+      var txt = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
+      var m = txt.match(/```(?:json)?\s*([\s\S]+?)\s*```/);
+      var parsed = JSON.parse(m ? m[1] : txt);
+      var map = {};
+      (parsed.items||[]).forEach(function(it){ map[String(it.id)] = it; });
+      targets.slice(i, i+8).forEach(function(p){
+        var it = map[p.id];
+        if(!it) return;
+        if(it.text_zh) p.text_zh = it.text_zh;
+        if(it.summary_zh) p.summary_zh = it.summary_zh;
+        if(it.why_viral) p.llm_why_viral = it.why_viral;
+        if(it.remake_idea) p.llm_remake_idea = it.remake_idea;
+        ok++;
+      });
+    }catch(e){}
+  }
+  return {used: ok>0, model: cfg.model, translated: ok, total_sent: targets.length, error: ok>0 ? null : "浏览器端 LLM 调用失败（可能存在跨域限制，建议在后端 config.json 配置）"};
+}
+
+/* ============ 实时扫描（修复计数器 Bug） ============ */
+var AD_RE = /(sponsored|promoted|广告合作|恰饭|收购大额\s*key|资金收购|挂到台子上)/i;
+var AD_TAG_RE = /#ad\b/i;
+var stopFlag = false, activeControllers = [];
+
+function fetchJSON(url){
+  var ctl = new AbortController();
+  activeControllers.push(ctl);
+  var timer = setTimeout(function(){ ctl.abort(); }, 16000);
+  return fetch(url, {signal: ctl.signal, headers: {"Accept":"application/json"}})
+    .then(function(r){
+      clearTimeout(timer);
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return r.json();
+    })
+    .catch(function(e){ clearTimeout(timer); throw e; });
+}
+function normPost(p, account, channel){
+  var author = p.author || {};
+  var aHandle = author.screen_name || account.handle;
+  var rep = p.reposted_by ? p.reposted_by.screen_name : (aHandle.toLowerCase() !== account.handle.toLowerCase() ? account.handle : null);
+  return {
+    id: String(p.id),
+    url: p.url || ("https://x.com/" + aHandle + "/status/" + p.id),
+    handle: aHandle,
+    name: author.name || account.name || "",
+    category: account.category,
+    followers: (author.followers != null ? author.followers : account.followers),
+    text: (p.text || "").trim(),
+    created_timestamp: p.created_timestamp,
+    views: p.views, bookmarks: p.bookmarks, likes: p.likes,
+    reposts: p.reposts, replies: p.replies,
+    replying_to: p.replying_to, channel: channel,
+    reposted_by: rep,
+    has_media: !!((p.media||{}).photos || (p.media||{}).videos)
+  };
+}
+function fetchChannel(account, channel){
+  var url = "https://api.fxtwitter.com/2/profile/" + encodeURIComponent(account.handle) + "/" + channel + "?count=25";
+  return fetchJSON(url).then(function(j){
+    return (j.results || []).map(function(p){ return normPost(p, account, channel); });
+  });
+}
+function runPool(accounts, channel, onDone){
+  return new Promise(function(resolve){
+    var idx = 0, running = 0, results = [];
+    function next(){
+      if(stopFlag){ if(running===0) resolve(results); return; }
+      while(running < 4 && idx < accounts.length){
+        (function(acc){
+          running++;
+          setChip(acc.handle, "pending");
+          fetchChannel(acc, channel)
+            .then(function(posts){ results.push({acc:acc, posts:posts}); onDone(acc, true, channel); })
+            .catch(function(){ results.push({acc:acc, posts:null}); onDone(acc, false, channel); })
+            .then(function(){ running--; next(); });
+        })(accounts[idx++]);
+      }
+      if(idx >= accounts.length && running === 0) resolve(results);
+    }
+    next();
+  });
+}
+function cleanPosts(posts){
+  var seenId = {}, seenText = {}, out = [], dropped = {reply:0, ad:0, dup:0, short:0};
+  posts.slice().sort(function(a,b){ return (b.views||0)-(a.views||0); }).forEach(function(p){
+    if(p.replying_to){ dropped.reply++; return; }
+    if(AD_RE.test(p.text) || (p.category !== "deals" && AD_TAG_RE.test(p.text))){ dropped.ad++; return; }
+    var plain = p.text.replace(/https?:\/\/\S+/g,"").trim();
+    if(!p.has_media && plain.length < 20){ dropped.short++; return; }
+    var tkey = p.text.toLowerCase().replace(/\W+/g,"").slice(0,120);
+    if(seenId[p.id] || (tkey && seenText[tkey])){ dropped.dup++; return; }
+    seenId[p.id] = 1; if(tkey) seenText[tkey] = 1;
+    out.push(p);
+  });
+  out.forEach(function(p){
+    var v = p.views||0, f = p.followers||0, b = p.bookmarks||0;
+    p.ratio = f ? Math.round(v/f*1000)/1000 : null;
+    var rBonus = Math.min(Math.log10((p.ratio||0)+1)*12, 25);
+    p.score = Math.round((Math.log10(v+1)*10 + Math.log10(b+1)*8 + rBonus)*100)/100;
+  });
+  out.sort(function(a,b){ return b.score - a.score; });
+  return {posts: out, dropped: dropped};
+}
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+async function startScan(){
+  if(scanning){
+    stopFlag = true;
+    activeControllers.forEach(function(c){ try{ c.abort(); }catch(e){} });
+    return;
+  }
+  scanning = true; stopFlag = false; activeControllers = [];
+  var btn = $("scanBtn");
+  btn.textContent = "扫描中… 点此停止";
+  btn.classList.add("scanning");
+  $("progress").style.display = "block";
+  $("progress").firstElementChild.style.width = "0%";
+  resetChips();
+  blips = blips.filter(function(b){ return !b.temp; });
+  $("scopeCap").innerHTML = '扫描盘<b>加速转动</b> · 逐个账号点亮中…';
+
+  var got = {}, channelOk = {statuses:0, retry:0, media:0};
+  var total = ACCOUNTS.length, okLive = 0, doneCount = 0;
+
+  function onDone(acc, ok, channel){
+    if(ok){
+      okLive++;
+      setChip(acc.handle, channel === "media" ? "media" : "ok");
+      addScanBlip(acc.handle, true);
+    } else {
+      setChip(acc.handle, "fail");
+      addScanBlip(acc.handle, false);
+    }
+    doneCount++;
+    $("progress").firstElementChild.style.width = Math.min(100, Math.round(doneCount/total*100)) + "%";
+    setFlaps($("cOk"), okLive);
+    readout('&gt; 扫描中（' + (channel==="media" ? "media 兜底" : "时间线") + '通道）… 已处理 ' +
+      doneCount + '/' + total + ' · 累计成功 <span class="ok">' + okLive + '</span> · 本轮失败 ' +
+      Math.max(0, doneCount - okLive) + '\n&gt; 低并发 4 直连 api.fxtwitter.com，失败的稍后重试一轮，再不行 media 兜底。');
+  }
+  async function round(accounts, channel, key){
+    var res = await runPool(accounts, channel, onDone);
+    var pending = [];
+    res.forEach(function(r){
+      if(r.posts){ got[r.acc.handle] = r.posts; channelOk[key]++; }
+      else pending.push(r.acc);
+    });
+    return pending;
+  }
+
+  var pending = await round(ACCOUNTS, "statuses", "statuses");
+  if(pending.length && !stopFlag){
+    readout('&gt; 第一轮完成：成功 <span class="ok">' + okLive + '</span>/' + total + '，失败 ' + pending.length + ' 个。等 4 秒后重试一轮…');
+    doneCount = okLive;
+    await sleep(4000);
+    pending = await round(pending, "statuses", "retry");
+  }
+  if(pending.length && !stopFlag){
+    readout('&gt; 重试后仍失败 ' + pending.length + ' 个，转 media 接口兜底…');
+    doneCount = okLive;
+    await sleep(2000);
+    pending = await round(pending, "media", "media");
+  }
+
+  var okCount = Object.keys(got).length;
+  var failed = pending.map(function(a){ return a.handle; });
+
+  if(stopFlag){
+    scanning = false; btn.textContent = "重新扫描"; btn.classList.remove("scanning"); $("progress").style.display = "none";
+    countFlaps($("cOk"), displayedOk);
+    readout('&gt; <span class="warn">扫描已手动停止</span>（成功 ' + okCount + '/' + total + '）。页面继续展示上一份数据，未用半成品替换。');
+    $("scopeCap").textContent = "扫描盘待机 · 慢速巡转中";
+    return;
+  }
+  if(okCount === 0){
+    scanning = false; btn.textContent = "重新扫描"; btn.classList.remove("scanning"); $("progress").style.display = "none";
+    countFlaps($("cOk"), displayedOk);
+    readout('&gt; <span class="bad">本轮扫描全部失败</span>（0/' + total + '）：FxTwitter 接口可能暂时不可用或网络受限。\n&gt; 页面保留上一份快照并如实标注，不拿旧数据冒充新数据。');
+    $("scopeCap").textContent = "扫描盘待机 · 本轮全失败，保留快照";
+    return;
+  }
+
+  var cutoff = Date.now()/1000 - 24*3600, raw = [];
+  Object.keys(got).forEach(function(h){
+    got[h].forEach(function(p){
+      if(p.created_timestamp && p.created_timestamp >= cutoff) raw.push(p);
+    });
+  });
+  var cleaned = cleanPosts(raw);
+  var posts = cleaned.posts;
+  var llmRes = await translatePostsInBrowser(posts);
+
+  scanning = false;
+  btn.textContent = "重新扫描";
+  btn.classList.remove("scanning");
+  $("progress").style.display = "none";
+
+  var sections = buildSections(posts);
+  renderSections(sections);
+  renderTicker(sections.hot);
+  setBlips(posts);
+  var maxViews = posts.reduce(function(m,p){ return Math.max(m,p.views||0); },0);
+  setCounters(okCount, posts.length, maxViews);
+  var now = clockStr(new Date());
+  var llmInfo = llmRes.used
+    ? '<span class="ok">已翻译 ' + llmRes.translated + '/' + llmRes.total_sent + ' 条</span>（' + esc(llmRes.model) + '）'
+    : '<span class="warn">' + esc(llmRes.error) + '</span>';
+  readout(
+    '&gt; 当前展示：<span class="ok">实时扫描结果</span> ' + now + ' · 过去 24 小时\n' +
+    '&gt; 账号 ' + total + ' 个：时间线 ' + channelOk.statuses + ' + 重试 ' + channelOk.retry +
+    ' + media 兜底 ' + channelOk.media + ' · <span class="' + (failed.length?"bad":"ok") + '">失败 ' + failed.length + ' 个</span>' +
+    (failed.length ? '（' + failed.slice(0,8).map(function(h){return "@"+h;}).join("、") + '）' : '') + '\n' +
+    '&gt; 过滤回复 ' + cleaned.dropped.reply + ' / 广告 ' + cleaned.dropped.ad +
+    ' / 重复 ' + cleaned.dropped.dup + ' / 短口水帖 ' + cleaned.dropped.short + ' · 入选 ' + posts.length + ' 条\n' +
+    '&gt; 实时翻译状态：' + llmInfo
+  );
+  $("scopeCap").innerHTML = '扫描完成 · 成功 <b>' + okCount + '/' + total + '</b> · ' + now;
+  document.getElementById("sec-hot").scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block:"start"});
+}
+
+/* ============ 启动：HTTP 模式下优先读取最新 data/latest.json ============ */
+initLLMDrawer();
+sizeScope();
+requestAnimationFrame(drawScope);
+$("scanBtn").addEventListener("click", startScan);
+
+if(location.protocol === "http:" || location.protocol === "https:"){
+  fetch("../data/latest.json?_=" + Date.now())
+    .then(function(r){ return r.ok ? r.json() : Promise.reject(); })
+    .then(function(j){ showSnapshot(j); })
+    .catch(function(){ showSnapshot(SNAP); });
+} else {
+  showSnapshot(SNAP);
+}
+</script>
+</body>
+</html>

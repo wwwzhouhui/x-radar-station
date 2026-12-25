@@ -1,0 +1,1017 @@
+{
+ "verified_at": "2026-12-24T01:05:59.995411+08:00",
+ "total": 100,
+ "report": {
+  "deals": {
+   "label": "羊毛号",
+   "need": 15,
+   "candidates": 25,
+   "verified_ok": 15,
+   "picked": 15,
+   "failed": [
+    {
+     "handle": "dealnews",
+     "http": 404
+    },
+    {
+     "handle": "thefreebieguy",
+     "http": 404
+    },
+    {
+     "handle": "BradsDeals",
+     "http": 404
+    },
+    {
+     "handle": "KrazyCouponLady",
+     "http": 404
+    },
+    {
+     "handle": "Dealabs",
+     "http": 404
+    },
+    {
+     "handle": "DealMoonCA",
+     "http": 404
+    },
+    {
+     "handle": "slickdealsuk",
+     "http": 404
+    },
+    {
+     "handle": "FoxyFreebies",
+     "http": 404
+    },
+    {
+     "handle": "FreebieMom",
+     "http": 404
+    },
+    {
+     "handle": "samplesavings",
+     "http": 404
+    },
+    {
+     "handle": "couponmom",
+     "http": 404
+    }
+   ],
+   "spare_verified": [
+    "Groupon",
+    "joinhoney",
+    "Rakuten",
+    "topcashback",
+    "FetchRewards",
+    "BeFrugal",
+    "MrRebates",
+    "dosh"
+   ]
+  },
+  "indie": {
+   "label": "海外独立开发者",
+   "need": 20,
+   "candidates": 30,
+   "verified_ok": 23,
+   "picked": 20,
+   "failed": [
+    {
+     "handle": "dannypostmaa",
+     "http": 404
+    },
+    {
+     "handle": "marc_louvion",
+     "http": 404
+    },
+    {
+     "handle": "jasonleowsg",
+     "http": 404
+    },
+    {
+     "handle": "rosiesherry",
+     "http": 404
+    },
+    {
+     "handle": "thepatwalls",
+     "http": 404
+    },
+    {
+     "handle": "jhooks",
+     "http": 404
+    },
+    {
+     "handle": "NicheSiteLady",
+     "http": 404
+    }
+   ],
+   "spare_verified": [
+    "tomjacquesson",
+    "philkellr",
+    "DanKulkov"
+   ],
+   "note": "JustinSaaS 显示名为 No Longer Active(551粉), 2026-12-25 替换为已验证备胎 DanKulkov"
+  },
+  "official": {
+   "label": "大公司官方",
+   "need": 20,
+   "candidates": 30,
+   "verified_ok": 27,
+   "picked": 20,
+   "failed": [
+    {
+     "handle": "cursor_ai",
+     "http": 404
+    },
+    {
+     "handle": "OpenRouterAI",
+     "http": 404
+    },
+    {
+     "handle": "elevenlabsio",
+     "http": 404
+    }
+   ],
+   "spare_verified": [
+    "Replit",
+    "runwayml",
+    "midjourney",
+    "GoogleAI",
+    "Meta",
+    "amazon",
+    "Tesla"
+   ],
+   "note": "xai profile 粉丝数异常(0)且 media 两轮全失败, 2026-12-24 换已验证备胎 Replit"
+  },
+  "researchers": {
+   "label": "研究员/创始人",
+   "need": 20,
+   "candidates": 30,
+   "verified_ok": 28,
+   "picked": 20,
+   "failed": [
+    {
+     "handle": "drfeifei",
+     "http": 404
+    },
+    {
+     "handle": "arthurmensch",
+     "http": 404
+    }
+   ],
+   "spare_verified": [
+    "benedictevans",
+    "lexfridman",
+    "JensenHuang",
+    "aidan_gomez",
+    "mustafasuleyman",
+    "ID_AA_Carmack",
+    "pmarca",
+    "balajis"
+   ]
+  },
+  "tech": {
+   "label": "技术号",
+   "need": 25,
+   "candidates": 35,
+   "verified_ok": 27,
+   "picked": 25,
+   "failed": [
+    {
+     "handle": "newsycombinator",
+     "http": 404
+    },
+    {
+     "handle": "LangChainAI",
+     "http": 404
+    },
+    {
+     "handle": "nextjs",
+     "http": 404
+    },
+    {
+     "handle": "rustlang",
+     "http": 404
+    },
+    {
+     "handle": "linuxfoundation",
+     "http": 404
+    },
+    {
+     "handle": "CloudflareDev",
+     "http": 404
+    },
+    {
+     "handle": "biomejs",
+     "http": 404
+    },
+    {
+     "handle": "InfoQ",
+     "http": 404
+    }
+   ],
+   "spare_verified": [
+    "freeCodeCamp",
+    "GitHubNext"
+   ]
+  }
+ },
+ "accounts": [
+  {
+   "handle": "NFTCPS",
+   "name": "鸟哥 | 蓝鸟会🕊️",
+   "followers": 147926,
+   "id": "1207019158791229440",
+   "category": "deals",
+   "verified": true
+  },
+  {
+   "handle": "slickdeals",
+   "name": "Slickdeals.net",
+   "followers": 216660,
+   "id": "7542702",
+   "category": "deals",
+   "verified": true
+  },
+  {
+   "handle": "Wario64",
+   "name": "Wario64",
+   "followers": 1687940,
+   "id": "28955739",
+   "category": "deals",
+   "verified": true
+  },
+  {
+   "handle": "ClarkDeals",
+   "name": "Clark Deals",
+   "followers": 8201,
+   "id": "4506705035",
+   "category": "deals",
+   "verified": true
+  },
+  {
+   "handle": "cheapassgamer",
+   "name": "Cheap Ass Gamer",
+   "followers": 6534,
+   "id": "92174014",
+   "category": "deals",
+   "verified": true
+  },
+  {
+   "handle": "DealCatcher",
+   "name": "DealCatcher.com",
+   "followers": 4308,
+   "id": "84619628",
+   "category": "deals",
+   "verified": true
+  },
+  {
+   "handle": "Hip2Save",
+   "name": "Hip2Save",
+   "followers": 30766,
+   "id": "20445389",
+   "category": "deals",
+   "verified": true
+  },
+  {
+   "handle": "FreeStuffFinder",
+   "name": "Free Stuff Finder",
+   "followers": 22212,
+   "id": "10041612",
+   "category": "deals",
+   "verified": true
+  },
+  {
+   "handle": "mydealz",
+   "name": "mydealz",
+   "followers": 25243,
+   "id": "8147042",
+   "category": "deals",
+   "verified": true
+  },
+  {
+   "handle": "hotukdeals",
+   "name": "hotukdeals",
+   "followers": 113195,
+   "id": "20056434",
+   "category": "deals",
+   "verified": true
+  },
+  {
+   "handle": "ozbargain",
+   "name": "OzBargain",
+   "followers": 10182,
+   "id": "6791062",
+   "category": "deals",
+   "verified": true
+  },
+  {
+   "handle": "RedFlagDeals",
+   "name": "RedFlagDeals.com",
+   "followers": 71686,
+   "id": "1297751",
+   "category": "deals",
+   "verified": true
+  },
+  {
+   "handle": "dealmoon",
+   "name": "Moon Commerce Group",
+   "followers": 2502,
+   "id": "37260158",
+   "category": "deals",
+   "verified": true
+  },
+  {
+   "handle": "dealspotr",
+   "name": "Dealspotr",
+   "followers": 9217,
+   "id": "50538109",
+   "category": "deals",
+   "verified": true
+  },
+  {
+   "handle": "levelsio",
+   "name": "@levelsio",
+   "followers": 1009752,
+   "id": "1577241403",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "arvidkahl",
+   "name": "Arvid Kahl",
+   "followers": 219412,
+   "id": "343990983",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "dvassallo",
+   "name": "Daniel Vassallo",
+   "followers": 207080,
+   "id": "24179991",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "yongfook",
+   "name": "Jon Yongfook",
+   "followers": 181427,
+   "id": "7895442",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "IndieHackers",
+   "name": "Indie Hackers",
+   "followers": 152053,
+   "id": "756326958946922496",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "chddaniel",
+   "name": "Daniel Ch",
+   "followers": 29934,
+   "id": "3559894949",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "helloitsolly",
+   "name": "Olly",
+   "followers": 25990,
+   "id": "15298125",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "tibo_maker",
+   "name": "Tibo",
+   "followers": 222715,
+   "id": "470129898",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "alexwestco",
+   "name": "Alex West 🚀",
+   "followers": 45450,
+   "id": "2780546982",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "Shpigford",
+   "name": "Josh Pigford",
+   "followers": 78935,
+   "id": "626803",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "csallen",
+   "name": "Courtland Allen",
+   "followers": 71089,
+   "id": "15211790",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "DanKulkov",
+   "name": "Dan Kulkov",
+   "followers": 32000,
+   "id": "spare_verified",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "robwalling",
+   "name": "Rob Walling",
+   "followers": 42938,
+   "id": "86174269",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "mijustin",
+   "name": "Justin Jackson",
+   "followers": 38607,
+   "id": "17046072",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "anthonyshort",
+   "name": "anthonyshort",
+   "followers": 1708,
+   "id": "13767622",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "ajlkn",
+   "name": "aj",
+   "followers": 64686,
+   "id": "55303867",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "tomjacquesson",
+   "name": "Tom",
+   "followers": 16327,
+   "id": "1355489467503669248",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "dickiebush",
+   "name": "Dickie Bush",
+   "followers": 449743,
+   "id": "1286341463597604864",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "Nicolascole77",
+   "name": "Nicolas Cole 🚢👻",
+   "followers": 230284,
+   "id": "617073276",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "harrydry",
+   "name": "Harry Dry",
+   "followers": 49913,
+   "id": "309705015",
+   "category": "indie",
+   "verified": true
+  },
+  {
+   "handle": "OpenAI",
+   "name": "OpenAI",
+   "followers": 5756052,
+   "id": "4398626122",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "AnthropicAI",
+   "name": "Anthropic",
+   "followers": 2161142,
+   "id": "1353836358901501952",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "GoogleDeepMind",
+   "name": "Google DeepMind",
+   "followers": 1689040,
+   "id": "4783690002",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "metaai",
+   "name": "AI at Meta",
+   "followers": 10964,
+   "id": "1703898138854170624",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "Microsoft",
+   "name": "Microsoft",
+   "followers": 13058602,
+   "id": "74286565",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "Google",
+   "name": "Google",
+   "followers": 31862234,
+   "id": "20536157",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "nvidia",
+   "name": "NVIDIA",
+   "followers": 2815584,
+   "id": "61559439",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "Apple",
+   "name": "Apple",
+   "followers": 10011477,
+   "id": "380749300",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "Replit",
+   "name": "Replit ⠕",
+   "followers": 241627,
+   "id": "366289783",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "MistralAI",
+   "name": "Mistral",
+   "followers": 255849,
+   "id": "1667249535519805451",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "deepseek_ai",
+   "name": "DeepSeek",
+   "followers": 1263407,
+   "id": "1714580962569588736",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "Alibaba_Qwen",
+   "name": "Qwen",
+   "followers": 339710,
+   "id": "1753339277386342400",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "huggingface",
+   "name": "Hugging Face",
+   "followers": 886367,
+   "id": "778764142412984320",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "github",
+   "name": "GitHub",
+   "followers": 2766835,
+   "id": "13334762",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "vercel",
+   "name": "Vercel",
+   "followers": 484549,
+   "id": "4686835494",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "Cloudflare",
+   "name": "Cloudflare",
+   "followers": 361435,
+   "id": "32499999",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "stripe",
+   "name": "Stripe",
+   "followers": 299111,
+   "id": "102812444",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "NotionHQ",
+   "name": "Notion",
+   "followers": 540308,
+   "id": "708915428454576128",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "figma",
+   "name": "Figma",
+   "followers": 583045,
+   "id": "3181020308",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "perplexity_ai",
+   "name": "Perplexity",
+   "followers": 520687,
+   "id": "1599587232175849472",
+   "category": "official",
+   "verified": true
+  },
+  {
+   "handle": "sama",
+   "name": "Sam Altman",
+   "followers": 6570444,
+   "id": "1605",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "karpathy",
+   "name": "Andrej Karpathy",
+   "followers": 4562439,
+   "id": "33836629",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "ylecun",
+   "name": "Yann LeCun",
+   "followers": 1442743,
+   "id": "48008938",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "AndrewYNg",
+   "name": "Andrew Ng",
+   "followers": 2039328,
+   "id": "216939636",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "demishassabis",
+   "name": "Demis Hassabis",
+   "followers": 1989399,
+   "id": "1482581556",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "elonmusk",
+   "name": "Elon Musk",
+   "followers": 239292377,
+   "id": "44196397",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "satyanadella",
+   "name": "Satya Nadella",
+   "followers": 9562320,
+   "id": "20571756",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "sundarpichai",
+   "name": "Sundar Pichai",
+   "followers": 11904755,
+   "id": "14130366",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "gdb",
+   "name": "Greg Brockman",
+   "followers": 1128624,
+   "id": "162124540",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "ilyasut",
+   "name": "Ilya Sutskever",
+   "followers": 948663,
+   "id": "1720046887",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "hardmaru",
+   "name": "hardmaru",
+   "followers": 460141,
+   "id": "2895499182",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "fchollet",
+   "name": "François Chollet",
+   "followers": 776813,
+   "id": "68746721",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "emollick",
+   "name": "Ethan Mollick",
+   "followers": 454788,
+   "id": "39125788",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "swyx",
+   "name": "swyx",
+   "followers": 229113,
+   "id": "33521530",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "simonw",
+   "name": "Simon Willison",
+   "followers": 281043,
+   "id": "12497",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "naval",
+   "name": "Naval",
+   "followers": 4246904,
+   "id": "745273",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "paulg",
+   "name": "Paul Graham",
+   "followers": 5405974,
+   "id": "183749519",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "garrytan",
+   "name": "Garry Tan",
+   "followers": 1159817,
+   "id": "11768582",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "dhh",
+   "name": "DHH",
+   "followers": 994438,
+   "id": "14561327",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "patio11",
+   "name": "Patrick McKenzie",
+   "followers": 205214,
+   "id": "20844341",
+   "category": "researchers",
+   "verified": true
+  },
+  {
+   "handle": "ProductHunt",
+   "name": "Product Hunt 😸",
+   "followers": 567887,
+   "id": "2208027565",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "TechCrunch",
+   "name": "TechCrunch",
+   "followers": 11095605,
+   "id": "816653",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "verge",
+   "name": "The Verge",
+   "followers": 4775536,
+   "id": "275686563",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "WIRED",
+   "name": "WIRED",
+   "followers": 10463205,
+   "id": "1344951",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "MIT_CSAIL",
+   "name": "MIT CSAIL",
+   "followers": 355630,
+   "id": "82364810",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "StanfordHAI",
+   "name": "Stanford HAI",
+   "followers": 111515,
+   "id": "1067218780806307841",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "paperswithcode",
+   "name": "Papers with Code",
+   "followers": 112231,
+   "id": "1076526138736951298",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "llama_index",
+   "name": "LlamaIndex 🦙",
+   "followers": 126808,
+   "id": "1604278358296055808",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "ollama",
+   "name": "ollama",
+   "followers": 199481,
+   "id": "1688410127378829312",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "Docker",
+   "name": "Docker",
+   "followers": 567795,
+   "id": "1138959692",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "kubernetesio",
+   "name": "Kubernetes",
+   "followers": 330481,
+   "id": "2813398537",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "reactjs",
+   "name": "React",
+   "followers": 851019,
+   "id": "1566463268",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "typescript",
+   "name": "TypeScript",
+   "followers": 427874,
+   "id": "809233214",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "golang",
+   "name": "Go",
+   "followers": 216492,
+   "id": "113419064",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "ThePSF",
+   "name": "Python Software Foundation",
+   "followers": 693259,
+   "id": "63873759",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "supabase",
+   "name": "Supabase",
+   "followers": 221456,
+   "id": "1219566488325017602",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "PlanetScale",
+   "name": "PlanetScale",
+   "followers": 45876,
+   "id": "960226588901060608",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "tailwindcss",
+   "name": "Tailwind CSS",
+   "followers": 284730,
+   "id": "895273477711769600",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "nodejs",
+   "name": "Node.js",
+   "followers": 924159,
+   "id": "91985735",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "vuejs",
+   "name": "Vue",
+   "followers": 324059,
+   "id": "2292889800",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "sveltejs",
+   "name": "Svelte",
+   "followers": 93872,
+   "id": "801833412487184384",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "deno_land",
+   "name": "Deno",
+   "followers": 101014,
+   "id": "1108769816230293504",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "bunjavascript",
+   "name": "Bun",
+   "followers": 84511,
+   "id": "1545025796003139590",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "hackernoon",
+   "name": "HackerNoon | Learn Any Technology",
+   "followers": 94723,
+   "id": "716348353915686912",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "ThePracticalDev",
+   "name": "DEV Community",
+   "followers": 316199,
+   "id": "2735246778",
+   "category": "tech",
+   "verified": true
+  },
+  {
+   "handle": "RetailMeNot",
+   "name": "RetailMeNot.com",
+   "followers": 166289,
+   "id": "14655879",
+   "category": "deals",
+   "verified": true
+  }
+ ]
+}

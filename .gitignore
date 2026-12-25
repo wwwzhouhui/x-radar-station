@@ -1,0 +1,6 @@
+# 本地密钥与运行日志（勿提交到公开仓库）
+config.json
+data/patrol_state.json
+data/*.log
+__pycache__/
+*.pyc

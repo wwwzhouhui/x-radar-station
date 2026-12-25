@@ -1,0 +1,41 @@
+name: X 选题雷达定时任务
+
+on:
+  schedule:
+    # 每天北京时间 08:00 (UTC 00:00) 执行全量简报
+    - cron: "0 0 * * *"
+    # 每小时第 10 分钟巡检官方与研究员账号
+    - cron: "10 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "运行模式 (run / patrol)"
+        required: true
+        default: "run"
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 运行每日简报或每小时巡检
+        env:
+          RADAR_LLM_API_KEY: ${{ secrets.RADAR_LLM_API_KEY }}
+          RADAR_LLM_API_BASE: ${{ secrets.RADAR_LLM_API_BASE }}
+          RADAR_LLM_MODEL: ${{ secrets.RADAR_LLM_MODEL }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ github.event.inputs.mode }}" = "patrol" ]; then
+            python3 radar.py patrol
+          elif [ "${{ github.event.schedule }}" = "10 * * * *" ]; then
+            python3 radar.py patrol
+          else
+            python3 radar.py run 24
+          fi

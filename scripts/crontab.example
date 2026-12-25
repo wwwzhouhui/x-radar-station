@@ -1,0 +1,10 @@
+# X 选题雷达定时任务配置示例（Linux / macOS）
+# 使用方式：运行 crontab -e，将下方路径替换为你的实际项目目录
+
+CRON_TZ=Asia/Shanghai
+
+# 每天早上 08:00 抓取过去 24 小时并生成中文简报、同步 Space、推送通知
+0 8 * * * cd /path/to/x-radar-station && /usr/bin/python3 radar.py run 24 >> data/cron_daily.log 2>&1
+
+# 每小时整点巡检 40 个官方与研究员账号，有重大新发布才推送，没有则静默
+0 * * * * cd /path/to/x-radar-station && /usr/bin/python3 radar.py patrol >> data/cron_patrol.log 2>&1

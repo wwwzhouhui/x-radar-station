@@ -1,0 +1,8 @@
+{
+  "description": "X 选题雷达站：监控 100 个分类 X 账号过去 24 小时的帖子，按浏览、收藏、浏览/粉丝比排序，展示热点、小账号爆款、赚钱信息差、羊毛清单、技术开源五部分，实体雷达站视觉。",
+  "entry": "index.html",
+  "name": "X 选题雷达站",
+  "platformVersion": 15,
+  "runtime": "static",
+  "slug": "x-xuan-ti-lei-da-zhan"
+}
