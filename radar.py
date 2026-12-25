@@ -651,20 +651,28 @@ def enrich_posts_with_llm(posts, cfg):
     max_posts = int(llm_cfg.get("max_posts", 40))
     batch_size = max(1, int(llm_cfg.get("batch_size", 10)))
 
-    # 优先挑选各维度最有价值的帖子送入 LLM（兼顾综合分、纯浏览、小号爆款候选、羊毛、赚钱、技术）
+    # 优先确保五分区里将展示的所有帖子都被送入 LLM，再补充其他高分帖
+    preview_secs = build_sections(posts, max_per_author=int(cfg["radar"].get("max_per_author", 2)))
+    sec_posts = (
+        preview_secs["hot"]
+        + preview_secs["small"]
+        + preview_secs["money"]
+        + preview_secs["deals"]
+        + preview_secs["tech"]
+    )
     by_score = posts[:max_posts]
-    by_views = sorted(posts, key=lambda x: -(x["views"] or 0))[:15]
-    small_cand = [
-        p for p in posts
-        if (p["followers"] or 10**9) < 100000 and (p["ratio"] or 0) >= 3 and (p["views"] or 0) >= 10000
-    ][:10]
     picked_map = {}
-    for p in by_score + by_views + small_cand:
-        if len(picked_map) >= max_posts:
+    for p in sec_posts + by_score:
+        if len(picked_map) >= max(max_posts, len(sec_posts)):
             break
+        if p.get("text_zh") and is_mostly_chinese(p["text_zh"]):
+            continue
         picked_map[p["id"]] = p
     targets = list(picked_map.values())
     meta["total_sent"] = len(targets)
+    if not targets:
+        meta["used"] = True
+        return meta
 
     print(f"调用 LLM ({meta['model']}) 翻译与转写 {len(targets)} 条核心帖子（每批 {batch_size} 条）…", flush=True)
     ok_count = 0
@@ -1264,6 +1272,140 @@ def cmd_serve(port=8765, host=None):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
+
+        def _send_json(self, code, obj):
+            body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            parsed = urllib.parse.urlsplit(self.path)
+            path = urllib.parse.unquote(parsed.path or "/")
+            if path != "/api/translate":
+                self._send_json(404, {"error": "接口不存在"})
+                return
+            if require_auth and not self._has_valid_cookie():
+                self._send_json(401, {"error": "未授权访问，请先通过访问密钥登录"})
+                return
+            try:
+                clen = int(self.headers.get("Content-Length", "0"))
+                if clen <= 0 or clen > 2_000_000:
+                    self._send_json(400, {"error": "请求体大小无效"})
+                    return
+                req_data = json.loads(self.rfile.read(clen).decode("utf-8", errors="replace"))
+            except Exception as e:
+                self._send_json(400, {"error": f"JSON 解析失败: {e}"})
+                return
+
+            live_cfg = load_config()
+            if not live_cfg["llm"].get("enabled") or not (live_cfg["llm"].get("api_key") or "").strip():
+                self._send_json(503, {"error": "服务端未配置 LLM API Key"})
+                return
+
+            in_posts = req_data.get("posts")
+            if not isinstance(in_posts, list) or not in_posts:
+                self._send_json(400, {"error": "缺少待翻译帖子列表 posts"})
+                return
+
+            # 限制单次最多 30 条，避免超时
+            batch_posts = []
+            for p in in_posts[:30]:
+                if not isinstance(p, dict) or not p.get("id") or not p.get("text"):
+                    continue
+                batch_posts.append({
+                    "id": str(p["id"]),
+                    "handle": p.get("handle", ""),
+                    "category": p.get("category", "hot"),
+                    "followers": p.get("followers"),
+                    "views": p.get("views"),
+                    "bookmarks": p.get("bookmarks"),
+                    "ratio": p.get("ratio"),
+                    "text": str(p["text"])[:800],
+                })
+            if not batch_posts:
+                self._send_json(200, {"ok": True, "translated": 0, "items": []})
+                return
+
+            batch_size = max(1, int(live_cfg["llm"].get("batch_size", 8)))
+            translated_items = []
+            last_err = None
+            for i in range(0, len(batch_posts), batch_size):
+                chunk = batch_posts[i : i + batch_size]
+                prompt = "请处理以下帖子列表并严格按 JSON 格式返回：\n" + json.dumps(chunk, ensure_ascii=False)
+                res, err = call_llm_json(live_cfg, LLM_SYSTEM_PROMPT, prompt)
+                if err or not isinstance(res, dict) or not isinstance(res.get("items"), list):
+                    last_err = err or "LLM 返回格式非预期 JSON"
+                    if isinstance(last_err, str) and ("HTTP 401" in last_err or "HTTP 403" in last_err):
+                        break
+                    continue
+                for it in res["items"]:
+                    if isinstance(it, dict) and it.get("id"):
+                        translated_items.append({
+                            "id": str(it["id"]),
+                            "text_zh": str(it.get("text_zh") or "").strip(),
+                            "summary_zh": str(it.get("summary_zh") or "").strip(),
+                            "llm_deadline": str(it.get("deadline") or "").strip(),
+                            "llm_why_viral": str(it.get("why_viral") or "").strip(),
+                            "llm_remake_idea": str(it.get("remake_idea") or "").strip(),
+                        })
+
+            # 回写持久化到 data/latest.json 与 space/index.html，刷新后仍保持中文
+            if translated_items and os.path.exists(os.path.join(DATA, "latest.json")):
+                try:
+                    latest_path = os.path.join(DATA, "latest.json")
+                    with open(latest_path, "r", encoding="utf-8") as f:
+                        snap = json.load(f)
+                    by_id = {it["id"]: it for it in translated_items}
+                    changed = 0
+                    for p in snap.get("posts", []):
+                        it = by_id.get(str(p.get("id")))
+                        if not it:
+                            continue
+                        if it["text_zh"]:
+                            p["text_zh"] = it["text_zh"]
+                        if it["summary_zh"]:
+                            p["summary_zh"] = it["summary_zh"]
+                        if it["llm_deadline"]:
+                            p["llm_deadline"] = it["llm_deadline"]
+                        if it["llm_why_viral"]:
+                            p["llm_why_viral"] = it["llm_why_viral"]
+                        if it["llm_remake_idea"]:
+                            p["llm_remake_idea"] = it["llm_remake_idea"]
+                        changed += 1
+                    if changed:
+                        snap.setdefault("llm", {})
+                        snap["llm"]["used"] = True
+                        snap["llm"]["model"] = live_cfg["llm"].get("model", "")
+                        snap["llm"]["translated"] = sum(1 for p in snap.get("posts", []) if p.get("text_zh"))
+                        with open(latest_path, "w", encoding="utf-8") as f:
+                            json.dump(snap, f, ensure_ascii=False)
+                        acc_doc = {}
+                        if os.path.exists(os.path.join(BASE, "accounts.json")):
+                            with open(os.path.join(BASE, "accounts.json"), "r", encoding="utf-8") as af:
+                                acc_doc = json.load(af)
+                        sync_space_snapshot(
+                            snap,
+                            {"verified_at": acc_doc.get("verified_at", ""), "total": len(acc_doc.get("accounts", []))},
+                        )
+                except Exception:
+                    pass
+
+            if not translated_items and last_err:
+                self._send_json(502, {"error": f"LLM 翻译失败: {last_err}"})
+                return
+            self._send_json(
+                200,
+                {
+                    "ok": True,
+                    "model": live_cfg["llm"].get("model", ""),
+                    "translated": len(translated_items),
+                    "items": translated_items,
+                },
+            )
 
         def do_GET(self):
             parsed = urllib.parse.urlsplit(self.path)

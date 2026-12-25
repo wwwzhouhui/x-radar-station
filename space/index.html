@@ -89,12 +89,20 @@ a{color:var(--cyan)}
 .title-row p{color:var(--dim);margin-top:6px;font-size:14px;max-width:56ch}
 .title-row p b{color:var(--amber);font-weight:700}
 
-.llm-btn{padding:8px 14px;border-radius:9px;cursor:pointer;font-family:var(--sans);font-size:13px;font-weight:700;
+.top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.llm-btn,.trans-btn{padding:8px 14px;border-radius:9px;cursor:pointer;font-family:var(--sans);font-size:13px;font-weight:700;
   background:linear-gradient(180deg,#1a261f,#0f1712);border:1px solid var(--edge);color:#dff5e4;
   display:inline-flex;align-items:center;gap:7px;white-space:nowrap;box-shadow:0 3px 0 #050805}
-.llm-btn:hover{border-color:var(--phos);color:#fff}
+.llm-btn:hover,.trans-btn:hover{border-color:var(--phos);color:#fff}
 .llm-btn .dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
 .llm-btn.on .dot{background:var(--phos);box-shadow:0 0 8px var(--phos)}
+.trans-btn{background:linear-gradient(180deg,#1c3124,#0f1f16);border-color:var(--phos-dim);color:var(--phos)}
+.trans-btn:disabled{opacity:.65;cursor:not-allowed}
+.trans-btn.busy{border-color:var(--amber);color:var(--amber)}
+.post .trans-one-btn{background:#0f1f16;border:1px solid var(--phos-dim);color:var(--phos);border-radius:6px;
+  cursor:pointer;font-size:12px;padding:2px 9px;line-height:1.6}
+.post .trans-one-btn:hover{background:#183324}
+.post .trans-one-btn:disabled{opacity:.6;cursor:wait}
 
 .counters{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .counter{background:#050805;border:1px solid var(--edge2);border-radius:10px;padding:10px 8px 8px;
@@ -265,7 +273,10 @@ footer{color:var(--faint);font-size:12.5px;text-align:center;padding:22px 10px 6
           <h1><span class="x">X</span> 选题雷达站</h1>
           <p>盯住 <b>100 个逐个验证</b>的账号（官方 20 · 研究员/创始人 20 · 独立开发者 20 · 羊毛 15 · 技术 25），抓过去 24 小时帖子，过滤回复 / 广告 / 重复 / 短口水帖，支持 <b>LLM 自动英译中与爆款转写</b>。</p>
         </div>
-        <button class="llm-btn" id="llmToggleBtn" type="button"><span class="dot"></span>LLM 翻译配置</button>
+        <div class="top-actions">
+          <button class="trans-btn" id="translatePageBtn" type="button">页面翻译</button>
+          <button class="llm-btn" id="llmToggleBtn" type="button"><span class="dot"></span>LLM 翻译配置</button>
+        </div>
       </div>
 
       <!-- 浏览器端可选 LLM 配置 -->
@@ -715,6 +726,7 @@ function postHTML(p, rank, secKey){
     '<div class="btn-row">' +
       (long ? '<button class="more" type="button">展开全文</button>' : "") +
       (showOrigBtn ? '<button class="orig-btn" type="button">查看英文原文</button>' : "") +
+      (!hasZh && !isMostlyZh(p.text || "") ? '<button class="trans-one-btn" type="button" data-id="'+esc(p.id)+'">翻译此条</button>' : "") +
     '</div>' +
     '<div class="metrics">' +
       '<span>浏览 <b>'+fmt(p.views)+'</b></span>' +
@@ -727,7 +739,115 @@ function postHTML(p, rank, secKey){
   '</article>';
 }
 
+var currentPosts = [], currentSections = null;
+function getUntranslatedOnPage(){
+  var seen = {}, list = [];
+  var pool = [];
+  if(currentSections){
+    ["hot","small","money","deals","tech"].forEach(function(k){
+      (currentSections[k]||[]).forEach(function(p){ pool.push(p); });
+    });
+  } else {
+    pool = currentPosts;
+  }
+  pool.forEach(function(p){
+    if(!p || seen[p.id]) return;
+    seen[p.id] = 1;
+    if(!(p.text_zh && p.text_zh.trim()) && !isMostlyZh(p.text || "")) list.push(p);
+  });
+  return list;
+}
+function refreshTranslatePageBtn(){
+  var btn = $("translatePageBtn");
+  if(!btn) return;
+  var todo = getUntranslatedOnPage();
+  if(todo.length === 0){
+    btn.textContent = "当前页已全译 ✓";
+    btn.disabled = true;
+    btn.classList.remove("busy");
+  }else{
+    btn.textContent = "页面翻译（" + todo.length + " 条未译）";
+    btn.disabled = false;
+    btn.classList.remove("busy");
+  }
+}
+function applyTranslatedItems(items){
+  var byId = {};
+  (items||[]).forEach(function(it){ if(it && it.id) byId[String(it.id)] = it; });
+  var n = 0;
+  currentPosts.forEach(function(p){
+    var it = byId[String(p.id)];
+    if(!it) return;
+    if(it.text_zh) p.text_zh = it.text_zh;
+    if(it.summary_zh) p.summary_zh = it.summary_zh;
+    if(it.llm_deadline) p.llm_deadline = it.llm_deadline;
+    if(it.llm_why_viral) p.llm_why_viral = it.llm_why_viral;
+    if(it.llm_remake_idea) p.llm_remake_idea = it.llm_remake_idea;
+    n++;
+  });
+  return n;
+}
+async function translateTargets(targets, triggerBtn){
+  if(!targets || !targets.length) return;
+  var pageBtn = $("translatePageBtn");
+  if(triggerBtn){ triggerBtn.disabled = true; triggerBtn.textContent = "翻译中…"; }
+  if(pageBtn){ pageBtn.disabled = true; pageBtn.classList.add("busy"); pageBtn.textContent = "正在翻译 " + targets.length + " 条…"; }
+
+  var okCount = 0, usedModel = "", errMsg = "";
+  /* 1. 优先走服务端 /api/translate（复用 VPS 已配置的 LLM，无跨域且自动持久化） */
+  if(location.protocol === "http:" || location.protocol === "https:"){
+    try{
+      readout('&gt; 正在调用服务端 LLM 翻译当前页 ' + targets.length + ' 条未译帖子…');
+      var resp = await fetch("/api/translate", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({posts: targets.map(function(p){
+          return {id:p.id, handle:p.handle, category:p.category, followers:p.followers, views:p.views, bookmarks:p.bookmarks, ratio:p.ratio, text:p.text};
+        })})
+      });
+      var data = await resp.json().catch(function(){ return {}; });
+      if(resp.ok && data.ok){
+        okCount = applyTranslatedItems(data.items || []);
+        usedModel = data.model || "服务端 LLM";
+      } else {
+        errMsg = data.error || ("HTTP " + resp.status);
+      }
+    }catch(e){
+      errMsg = e.message || "服务端连接失败";
+    }
+  }
+  /* 2. 若服务端不可用/未配 Key，则回退到浏览器端 LLM */
+  if(okCount === 0){
+    var bCfg = getBrowserLLM();
+    if(bCfg.api_key){
+      var bRes = await translatePostsInBrowser(targets);
+      if(bRes.used){
+        okCount = bRes.translated;
+        usedModel = bRes.model || "浏览器端 LLM";
+        errMsg = "";
+      } else {
+        errMsg = bRes.error || errMsg;
+      }
+    }
+  }
+
+  if(okCount > 0){
+    renderSections(currentSections);
+    renderTicker(currentSections.hot);
+    refreshTranslatePageBtn();
+    readout('&gt; <span class="ok">页面翻译完成</span>：成功翻译 ' + okCount + '/' + targets.length + ' 条（' + esc(usedModel) + '），已自动保存到当前快照。');
+  } else {
+    refreshTranslatePageBtn();
+    if(triggerBtn){ triggerBtn.disabled = false; triggerBtn.textContent = "翻译此条"; }
+    readout('&gt; <span class="warn">页面翻译未完成</span>：' + esc(errMsg || "未配置 LLM API Key") + '\n&gt; 请点击右上角「LLM 翻译配置」填写兼容接口，或在服务器 config.json 中配置 LLM。');
+    if(!getBrowserLLM().api_key && (location.protocol !== "http:" && location.protocol !== "https:")){
+      $("llmDrawer").classList.add("open");
+    }
+  }
+}
+
 function renderSections(sections){
+  currentSections = sections;
   var host = $("sections"); host.innerHTML = "";
   SEC_DEFS.forEach(function(def){
     var list = sections[def.key] || [];
@@ -758,6 +878,14 @@ function renderSections(sections){
       btn.textContent = open ? "隐藏英文原文" : "查看英文原文";
     });
   });
+  host.querySelectorAll(".trans-one-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var pid = btn.getAttribute("data-id");
+      var target = currentPosts.find(function(p){ return String(p.id) === String(pid); });
+      if(target) translateTargets([target], btn);
+    });
+  });
+  refreshTranslatePageBtn();
 }
 
 function renderTicker(hot){
@@ -788,6 +916,7 @@ function showSnapshot(snap){
   ACCOUNTS = SNAP.accounts || ACCOUNTS;
   renderWall();
   var posts = SNAP.posts || [];
+  currentPosts = posts;
   var byId = {};
   posts.forEach(function(p){ byId[p.id] = p; });
   var sections;
@@ -1035,6 +1164,7 @@ async function startScan(){
   });
   var cleaned = cleanPosts(raw);
   var posts = cleaned.posts;
+  currentPosts = posts;
   var llmRes = await translatePostsInBrowser(posts);
 
   scanning = false;
@@ -1070,6 +1200,9 @@ initLLMDrawer();
 sizeScope();
 requestAnimationFrame(drawScope);
 $("scanBtn").addEventListener("click", startScan);
+$("translatePageBtn").addEventListener("click", function(){
+  translateTargets(getUntranslatedOnPage(), null);
+});
 
 if(location.protocol === "http:" || location.protocol === "https:"){
   fetch("../data/latest.json?_=" + Date.now())
