@@ -1165,14 +1165,47 @@ async function startScan(){
   var cleaned = cleanPosts(raw);
   var posts = cleaned.posts;
   currentPosts = posts;
-  var llmRes = await translatePostsInBrowser(posts);
+  var sections = buildSections(posts);
+  var secPool = [], secSeen = {};
+  ["hot","small","money","deals","tech"].forEach(function(k){
+    (sections[k]||[]).forEach(function(p){
+      if(!secSeen[p.id] && !isMostlyZh(p.text||"")){ secSeen[p.id]=1; secPool.push(p); }
+    });
+  });
+
+  var llmRes = {used:false, translated:0, total_sent:secPool.length, error:"未配置 LLM"};
+  /* 1. HTTP 模式下优先走同源后端 /api/translate（彻底避免浏览器直连 3425 跨域 CORS 拦截） */
+  if(secPool.length && (location.protocol === "http:" || location.protocol === "https:")){
+    try{
+      readout('&gt; 抓取完成，正在通过同源后端 LLM 翻译五分区 ' + secPool.length + ' 条帖子…');
+      var tr = await fetch("/api/translate", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({posts: secPool.slice(0,30).map(function(p){
+          return {id:p.id, handle:p.handle, category:p.category, followers:p.followers, views:p.views, bookmarks:p.bookmarks, ratio:p.ratio, text:p.text};
+        })})
+      });
+      var td = await tr.json().catch(function(){ return {}; });
+      if(tr.ok && td.ok){
+        var n = applyTranslatedItems(td.items || []);
+        llmRes = {used:n>0, model:td.model||"服务端 LLM", translated:n, total_sent:Math.min(30,secPool.length), error:null};
+      } else {
+        llmRes.error = td.error || ("HTTP " + tr.status);
+      }
+    }catch(e){
+      llmRes.error = e.message || "服务端翻译失败";
+    }
+  }
+  /* 2. 仅当非 HTTP 模式或服务端未配置时，才尝试浏览器端直连 */
+  if(!llmRes.used && secPool.length && getBrowserLLM().api_key){
+    llmRes = await translatePostsInBrowser(secPool);
+  }
 
   scanning = false;
   btn.textContent = "重新扫描";
   btn.classList.remove("scanning");
   $("progress").style.display = "none";
 
-  var sections = buildSections(posts);
   renderSections(sections);
   renderTicker(sections.hot);
   setBlips(posts);

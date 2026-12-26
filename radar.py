@@ -1237,6 +1237,11 @@ def cmd_serve(port=8765, host=None):
         def __init__(self, *args, **kwargs):
             super().__init__(*args, directory=BASE, **kwargs)
 
+        def end_headers(self):
+            if self.path.endswith(".html") or self.path.endswith(".json"):
+                self.send_header("Cache-Control", "no-cache")
+            super().end_headers()
+
         def log_message(self, format, *args):
             pass
 
