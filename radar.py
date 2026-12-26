@@ -14,10 +14,12 @@
 低并发 + 重试 + 如实汇报成功/失败，绝不拿旧数据补。
 """
 import copy
+import email.utils
 import hashlib
 import hmac
 import http.cookies
 import http.server
+import ipaddress
 import json
 import math
 import os
@@ -32,6 +34,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from xml.sax.saxutils import escape as xml_escape
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
@@ -79,6 +82,7 @@ DEFAULT_CONFIG = {
     "web": {
         "access_key": "",
         "require_auth": True,
+        "horizon_summaries_dir": "",
     },
     "radar": {
         "hours": 24,
@@ -856,6 +860,81 @@ def build_briefing(posts, stats, dropped, llm_meta, hours=24, max_per_author=2):
     return "\n".join(L) + "\n", sections
 
 
+# ---------- export standard RSS for Horizon (Plan B) ----------
+def export_x_rss(posts, out_path=None, max_items=30):
+    """将过滤并排序后的 X 精选帖导出为标准 RSS 2.0，供同机 Horizon 免 Apify 接入."""
+    out_path = out_path or os.path.join(DATA, "x-radar-feed.xml")
+    now_rfc = email.utils.formatdate(time.time(), usegmt=True)
+    items_xml = []
+    for p in posts[:max_items]:
+        if p.get("llm_section") == "other":
+            continue
+        title_src = p.get("summary_zh") or p.get("text_zh") or p.get("text") or ""
+        title_clean = re.sub(r"\s+", " ", title_src).strip()[:90]
+        title = f"@{p.get('handle', '')}: {title_clean}"
+        link = p.get("url") or ""
+        guid = f"x-radar-{p.get('id', '')}"
+        ts = p.get("created_timestamp") or time.time()
+        pub_date = email.utils.formatdate(ts, usegmt=True)
+        body_zh = p.get("text_zh") or ""
+        body_en = p.get("text") or ""
+        metrics = (
+            f"账号: @{p.get('handle', '')} ({p.get('category', '')}) | "
+            f"粉丝: {fmt(p.get('followers'))} | 浏览: {fmt(p.get('views'))} | "
+            f"收藏: {fmt(p.get('bookmarks'))} | 浏览/粉丝比: {p.get('ratio') if p.get('ratio') is not None else '—'}"
+        )
+        desc_parts = [metrics]
+        if body_zh:
+            desc_parts.append("【中文译文】\n" + body_zh)
+        if body_en and body_en != body_zh:
+            desc_parts.append("【原文】\n" + body_en)
+        desc = "\n\n".join(desc_parts)
+        items_xml.append(
+            "    <item>\n"
+            f"      <title>{xml_escape(title)}</title>\n"
+            f"      <link>{xml_escape(link)}</link>\n"
+            f"      <guid isPermaLink=\"false\">{xml_escape(guid)}</guid>\n"
+            f"      <pubDate>{pub_date}</pubDate>\n"
+            f"      <description>{xml_escape(desc)}</description>\n"
+            "    </item>"
+        )
+    rss_xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<rss version="2.0">\n'
+        "  <channel>\n"
+        "    <title>X 选题雷达精选 (100 账号)</title>\n"
+        "    <link>https://x.com</link>\n"
+        "    <description>X 选题雷达站每日高分精选帖子，供 Horizon 跨源深度整合</description>\n"
+        f"    <lastBuildDate>{now_rfc}</lastBuildDate>\n"
+        + "\n".join(items_xml)
+        + "\n  </channel>\n</rss>\n"
+    )
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(rss_xml)
+    return out_path
+
+
+def find_horizon_summaries_dir(cfg):
+    candidates = [
+        (cfg.get("web") or {}).get("horizon_summaries_dir") or "",
+        os.environ.get("HORIZON_SUMMARIES_DIR") or "",
+        os.path.join(os.path.dirname(BASE), "Horizon", "data", "summaries"),
+        "/home/app/Horizon/data/summaries",
+    ]
+    for d in candidates:
+        if d and os.path.isdir(d):
+            return d
+    return None
+
+
+def _is_private_client(ip_str):
+    try:
+        ip = ipaddress.ip_address(ip_str)
+        return ip.is_loopback or ip.is_private
+    except Exception:
+        return False
+
+
 # ---------- sync snapshot to Space ----------
 def sync_space_snapshot(snap, pool_meta):
     if not os.path.exists(SPACE_HTML):
@@ -987,7 +1066,8 @@ def cmd_run(hours=None):
             json.dump(snap, f, ensure_ascii=False)
         pool_meta = {"verified_at": acc_doc.get("verified_at", ""), "total": len(acc)}
         synced = sync_space_snapshot(snap, pool_meta)
-        print(f"简报 -> {bpath}\n快照 -> data/latest.json\nSpace 同步 -> {'成功' if synced else '跳过'}")
+        rss_path = export_x_rss(posts)
+        print(f"简报 -> {bpath}\n快照 -> data/latest.json\nRSS -> {rss_path}\nSpace 同步 -> {'成功' if synced else '跳过'}")
     else:
         print(f"简报 -> {bpath}\n[保护] 本轮 0/{stats['total']} 全部失败，已保留原有 data/latest.json 与 Space 快照不覆盖。")
 
@@ -1032,11 +1112,12 @@ def cmd_sync():
         json.dump(snap, f, ensure_ascii=False)
     pool_meta = {"verified_at": acc_doc.get("verified_at", ""), "total": len(acc_doc.get("accounts", []))}
     synced = sync_space_snapshot(snap, pool_meta)
+    rss_path = export_x_rss(posts)
     stamp = datetime.now(CST).strftime("%Y-%m-%d-%H%M")
     bpath = os.path.join(BRIEFINGS, f"{stamp}-sync.md")
     with open(bpath, "w", encoding="utf-8") as f:
         f.write(md)
-    print(f"已基于真实快照重新生成简报 -> {bpath}\nSpace 同步 -> {'成功' if synced else '跳过'}")
+    print(f"已基于真实快照重新生成简报 -> {bpath}\nRSS -> {rss_path}\nSpace 同步 -> {'成功' if synced else '跳过'}")
     return snap, md
 
 
@@ -1425,6 +1506,34 @@ def cmd_serve(port=8765, host=None):
                 self.end_headers()
                 return
 
+            # 1.5 内网专用 X 雷达 RSS Feed（供同机 Horizon Docker 拉取，公网 IP 一律 403）
+            if path == "/internal/x-radar-feed.xml":
+                client_ip = self.client_address[0] if self.client_address else ""
+                if not _is_private_client(client_ip):
+                    self._send_json_err(403, "仅限本机或内网访问")
+                    return
+                rss_path = os.path.join(DATA, "x-radar-feed.xml")
+                if not os.path.isfile(rss_path):
+                    latest_p = os.path.join(DATA, "latest.json")
+                    if os.path.isfile(latest_p):
+                        try:
+                            snap = json.load(open(latest_p, encoding="utf-8"))
+                            export_x_rss(snap.get("posts", []), rss_path)
+                        except Exception:
+                            pass
+                if not os.path.isfile(rss_path):
+                    self._send_json_err(404, "尚未生成 x-radar-feed.xml")
+                    return
+                with open(rss_path, "rb") as rf:
+                    raw_xml = rf.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/rss+xml; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Content-Length", str(len(raw_xml)))
+                self.end_headers()
+                self.wfile.write(raw_xml)
+                return
+
             # 2. URL 参数 ?k=<KEY> 一次性授权登录（参考 yetone/magpie）
             if require_auth and "k" in qs:
                 cand = (qs["k"][0] or "").strip()
@@ -1444,10 +1553,52 @@ def cmd_serve(port=8765, host=None):
 
             # 3. 校验 Cookie 会话
             if require_auth and not self._has_valid_cookie():
-                if path.startswith("/data/") or path.endswith(".json"):
+                if path.startswith("/data/") or path.startswith("/api/") or path.endswith(".json"):
                     self._send_json_err(401, "未授权访问，请先通过 ?k=<access_key> 登录")
                 else:
                     self._send_login_page(bad_key=False)
+                return
+
+            # 3.5 Horizon 融合日报只读 API（方案 A：同站同密钥一键阅读 Horizon 中文日报）
+            if path == "/api/horizon/list":
+                hdir = find_horizon_summaries_dir(load_config())
+                if not hdir:
+                    self._send_json(200, {"available": False, "items": []})
+                    return
+                items = []
+                for fn in sorted(os.listdir(hdir), reverse=True):
+                    if not fn.endswith(".md") or fn.startswith("."):
+                        continue
+                    fp = os.path.join(hdir, fn)
+                    if not os.path.isfile(fp):
+                        continue
+                    st = os.stat(fp)
+                    m = re.match(r"horizon-(\d{4}-\d{2}-\d{2})(?:-([a-zA-Z]+))?\.md$", fn)
+                    items.append({
+                        "name": fn,
+                        "date": m.group(1) if m else fn[:-3],
+                        "lang": (m.group(2) or "zh").lower() if m else "md",
+                        "size": st.st_size,
+                        "mtime": datetime.fromtimestamp(st.st_mtime, CST).strftime("%Y-%m-%d %H:%M"),
+                    })
+                self._send_json(200, {"available": True, "items": items})
+                return
+
+            if path == "/api/horizon/read":
+                hdir = find_horizon_summaries_dir(load_config())
+                if not hdir:
+                    self._send_json(404, {"error": "未检测到 Horizon 日报目录"})
+                    return
+                name = os.path.basename((qs.get("name") or [""])[0])
+                if not name or not name.endswith(".md") or "/" in name or "\\" in name:
+                    self._send_json(400, {"error": "非法文件名"})
+                    return
+                fp = os.path.join(hdir, name)
+                if not os.path.isfile(fp):
+                    self._send_json(404, {"error": "日报文件不存在"})
+                    return
+                with open(fp, "r", encoding="utf-8", errors="replace") as f:
+                    self._send_json(200, {"name": name, "content": f.read()})
                 return
 
             # 4. 根路径重定向到实体雷达站首页

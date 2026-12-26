@@ -226,6 +226,26 @@ section.brief .plate .no{font-family:var(--mono);color:var(--amber);font-size:15
 .insight .remake b{color:var(--amber)}
 .empty{color:var(--dim);padding:16px 4px;font-size:14px}
 
+/* ---------- Horizon 融合日报面板 ---------- */
+.hz-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.hz-bar select{background:#050805;border:1px solid var(--edge);color:#eaffef;border-radius:8px;
+  padding:7px 12px;font-family:var(--mono);font-size:13px;min-width:220px}
+.hz-bar button{padding:7px 14px;border-radius:8px;border:1px solid var(--edge);background:#121e16;
+  color:var(--phos);cursor:pointer;font-size:13px;font-weight:700}
+.hz-bar button:hover{border-color:var(--phos)}
+.hz-md{background:#060a07;border:1px solid var(--edge2);border-radius:10px;padding:18px 20px;line-height:1.75}
+.hz-md h1{font-size:22px;color:#f2fbf0;border-bottom:1px solid var(--edge);padding-bottom:8px;margin-bottom:12px}
+.hz-md h2{font-size:17px;color:var(--amber);margin:22px 0 10px;padding-bottom:5px;border-bottom:1px dashed var(--edge)}
+.hz-md h3{font-size:15.5px;color:#eaffef;margin:18px 0 7px}
+.hz-md h3 a{color:var(--cyan);text-decoration:none}
+.hz-md h3 a:hover{text-decoration:underline}
+.hz-md p{margin:8px 0;color:#d8e6d5}
+.hz-md blockquote{margin:10px 0;padding:8px 12px;border-left:3px solid var(--phos);background:#0b140e;color:#cfe3c8;border-radius:0 8px 8px 0}
+.hz-md ul,.hz-md ol{margin:8px 0 8px 22px}
+.hz-md li{margin:4px 0}
+.hz-md hr{border:none;border-top:1px dashed var(--edge);margin:16px 0}
+.hz-md code{font-family:var(--mono);font-size:12.5px;background:#101d15;padding:2px 6px;border-radius:4px;color:var(--amber)}
+
 /* ---------- 情报与页脚 ---------- */
 .intel{margin-top:16px}
 .intel .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px 26px}
@@ -330,16 +350,33 @@ footer{color:var(--faint);font-size:12.5px;text-align:center;padding:22px 10px 6
     </div>
   </div>
 
-  <!-- ===== 五分区导航 ===== -->
-  <nav class="secnav" aria-label="简报五部分">
+  <!-- ===== 六分区导航 ===== -->
+  <nav class="secnav" aria-label="简报六部分">
     <a href="#sec-hot">一 · 热点<small>综合排序 · 单号限2条</small></a>
     <a href="#sec-small">二 · 小账号爆款<small>为什么爆 + 改版选题</small></a>
     <a href="#sec-money">三 · 赚钱信息差<small>收入 / 定价 / 变现信号</small></a>
     <a href="#sec-deals">四 · 羊毛清单<small>截止时间如实标注</small></a>
     <a href="#sec-tech">五 · 技术开源<small>GitHub / 模型 / 框架</small></a>
+    <a href="#sec-horizon" style="border-color:var(--amber)">六 · 全网 AI 日报<small>Horizon 融合 · 含 X 爆帖</small></a>
   </nav>
 
   <div id="sections"></div>
+
+  <!-- ===== 六、全网 AI 日报（Horizon 融合阅读区） ===== -->
+  <section class="panel brief" id="sec-horizon">
+    <div class="plate">
+      <span class="no">六</span>
+      <h2>全网 AI 日报（Horizon 融合版）</h2>
+      <span class="sub">融合 X 100 账号爆帖 + GitHub / HN / Reddit / RSS / Telegram · AI 创作者雷达</span>
+      <span class="rule"></span>
+      <span class="sub" id="hzMeta">检测中…</span>
+    </div>
+    <div class="hz-bar" id="hzBar" style="display:none">
+      <select id="hzSelect" aria-label="选择 Horizon 日报期数"></select>
+      <button id="hzRefreshBtn" type="button">刷新日报</button>
+    </div>
+    <div class="hz-md" id="hzContent"><p class="empty">正在加载最新 Horizon 中文日报…</p></div>
+  </section>
 
   <!-- ===== 接口情报 ===== -->
   <div class="panel intel">
@@ -1228,6 +1265,81 @@ async function startScan(){
   document.getElementById("sec-hot").scrollIntoView({behavior: reduceMotion ? "auto" : "smooth", block:"start"});
 }
 
+/* ============ Horizon 融合日报加载（方案 A） ============ */
+function hzInlineMd(s){
+  s = esc(s);
+  s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+  s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+|#[^\s)]+)\)/g, function(_,t,u){
+    return u.charAt(0)==="#" ? '<a href="'+u+'">'+t+'</a>' : '<a href="'+u+'" target="_blank" rel="noopener">'+t+'</a>';
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+  return s;
+}
+function hzRenderMd(md){
+  var lines = String(md||"").replace(/\r\n/g,"\n").split("\n"), out = [], inUl = false, inOl = false;
+  function closeL(){ if(inUl){out.push("</ul>");inUl=false;} if(inOl){out.push("</ol>");inOl=false;} }
+  for(var i=0;i<lines.length;i++){
+    var t = lines[i].trim();
+    if(!t){ closeL(); continue; }
+    if(/^<a\s+id="([^"]+)"><\/a>$/.test(t)){ out.push(t); continue; }
+    if(/^---+$/.test(t)){ closeL(); out.push("<hr>"); continue; }
+    var hm = t.match(/^(#{1,3})\s+(.*)$/);
+    if(hm){ closeL(); out.push("<h"+hm[1].length+">"+hzInlineMd(hm[2])+"</h"+hm[1].length+">"); continue; }
+    if(t.charAt(0)===">"){ closeL(); out.push("<blockquote>"+hzInlineMd(t.replace(/^>\s?/,""))+"</blockquote>"); continue; }
+    var om = t.match(/^\d+\.\s+(.*)$/);
+    if(om){ if(inUl){out.push("</ul>");inUl=false;} if(!inOl){out.push("<ol>");inOl=true;} out.push("<li>"+hzInlineMd(om[1])+"</li>"); continue; }
+    var um = t.match(/^[-*]\s+(.*)$/);
+    if(um){ if(inOl){out.push("</ol>");inOl=false;} if(!inUl){out.push("<ul>");inUl=true;} out.push("<li>"+hzInlineMd(um[1])+"</li>"); continue; }
+    closeL();
+    out.push("<p>"+hzInlineMd(t)+"</p>");
+  }
+  closeL();
+  return out.join("\n");
+}
+async function openHorizonDoc(name){
+  $("hzContent").innerHTML = '<p class="empty">正在读取 '+esc(name)+'…</p>';
+  try{
+    var r = await fetch("/api/horizon/read?name="+encodeURIComponent(name)+"&_="+Date.now());
+    var d = await r.json();
+    if(r.ok && d.content){
+      $("hzContent").innerHTML = hzRenderMd(d.content);
+    }else{
+      $("hzContent").innerHTML = '<p class="empty">读取失败：'+esc(d.error||"未知错误")+'</p>';
+    }
+  }catch(e){
+    $("hzContent").innerHTML = '<p class="empty">加载 Horizon 日报失败。</p>';
+  }
+}
+async function loadHorizonPanel(){
+  if(location.protocol !== "http:" && location.protocol !== "https:"){
+    $("hzMeta").textContent = "仅 HTTP 服务模式可用";
+    $("hzContent").innerHTML = '<p class="empty">本地 file:// 模式下无法读取 Horizon 日报目录，请通过雷达站在线地址访问。</p>';
+    return;
+  }
+  try{
+    var r = await fetch("/api/horizon/list?_="+Date.now());
+    var d = await r.json();
+    if(!r.ok || !d.available || !d.items || !d.items.length){
+      $("hzMeta").textContent = "暂无归档";
+      $("hzContent").innerHTML = '<p class="empty">未检测到 Horizon 日报归档，等待每日 08:30 自动生成或前往 Horizon 手动触发。</p>';
+      return;
+    }
+    var sel = $("hzSelect");
+    sel.innerHTML = d.items.map(function(it){
+      var tag = it.lang === "zh" ? "中文" : it.lang.toUpperCase();
+      return '<option value="'+esc(it.name)+'">'+esc(it.date)+' ['+tag+'] · 更新于 '+esc(it.mtime)+'</option>';
+    }).join("");
+    $("hzBar").style.display = "flex";
+    $("hzMeta").textContent = "共 " + d.items.length + " 期归档";
+    var pref = d.items.find(function(x){ return x.lang==="zh"; }) || d.items[0];
+    sel.value = pref.name;
+    openHorizonDoc(pref.name);
+  }catch(e){
+    $("hzMeta").textContent = "未连接";
+    $("hzContent").innerHTML = '<p class="empty">暂未连接到 Horizon 日报接口。</p>';
+  }
+}
+
 /* ============ 启动：HTTP 模式下优先读取最新 data/latest.json ============ */
 initLLMDrawer();
 sizeScope();
@@ -1236,14 +1348,18 @@ $("scanBtn").addEventListener("click", startScan);
 $("translatePageBtn").addEventListener("click", function(){
   translateTargets(getUntranslatedOnPage(), null);
 });
+$("hzSelect").addEventListener("change", function(){ openHorizonDoc($("hzSelect").value); });
+$("hzRefreshBtn").addEventListener("click", loadHorizonPanel);
 
 if(location.protocol === "http:" || location.protocol === "https:"){
   fetch("../data/latest.json?_=" + Date.now())
     .then(function(r){ return r.ok ? r.json() : Promise.reject(); })
     .then(function(j){ showSnapshot(j); })
     .catch(function(){ showSnapshot(SNAP); });
+  loadHorizonPanel();
 } else {
   showSnapshot(SNAP);
+  loadHorizonPanel();
 }
 </script>
 </body>
